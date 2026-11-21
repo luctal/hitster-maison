@@ -79,17 +79,13 @@ export function Ajout({ code, morceaux, surAjoute, surFermer }: Props) {
     })
 
   return (
-    <section className="space-y-4 rounded-xl border border-sage p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="font-titre text-xl font-extrabold">Ajouter un morceau</h2>
-        <button type="button" className="underline" onClick={surFermer}>Fermer</button>
-      </div>
+    <div className="space-y-4">
       {message && <p className="rounded-lg bg-ambre/15 p-3 text-ambre" role="status">{message}</p>}
       {!brouillon && (
         <>
           <div className="space-y-2">
             <label className="font-semibold" htmlFor="rech">Titre et artiste</label>
-            <input id="rech" className={champ} value={recherche} onChange={(e) => setRecherche(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && chercher()} placeholder="Wannabe Spice Girls" />
+            <input id="rech" data-focus-initial="" className={champ} value={recherche} onChange={(e) => setRecherche(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && chercher()} placeholder="Wannabe Spice Girls" />
             <button type="button" className={`${bouton} w-full bg-vert-sombre text-fond sm:w-auto`} onClick={chercher} disabled={occupe}>Chercher</button>
           </div>
           <div className="space-y-2">
@@ -135,6 +131,7 @@ export function Ajout({ code, morceaux, surAjoute, surFermer }: Props) {
           </div>
         </div>
       )}
-    </section>
+      <button type="button" className={`${bouton} w-full bg-gris text-vert-sombre sm:w-auto`} onClick={surFermer}>Fermer</button>
+    </div>
   )
 }

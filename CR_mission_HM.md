@@ -266,3 +266,32 @@ Mutations de contrôle sur `manifeste.test.ts` (fichier restauré à chaque fois
 Checklist charte §7 : [x] zéro emoji (recherche sur src, scripts, index.html, public : rien) ; [x] accents dans les textes affichés (description du manifeste), aucun dans les identifiants ni les noms de fichiers ; [x] aucun hex en dur dans le code : seuls le manifeste, `index.html` et l'image SVG, notés ci-dessus ; [x] aucune logique d'écran ajoutée (le test lit des fichiers) ; [x] tests verts, mutations mordantes ; [x] aucun tableau ajouté ; [x] aucun code machine ajouté.
 Contrôle secrets avant le commit : `./scripts/controle_secrets.sh` → « rien trouvé (60 fichiers) », code 0.
 Non prouvé : le message de l'Android de Luc après publication (l'installabilité est mesurée sur localhost, pas sur https://luctal.github.io/hitster-maison/) ; l'affichage réel de l'icône (maskable) sur l'écran d'accueil de Android et d'iOS ; l'icône est regardée sur les PNG générés seulement.
+
+## HM6c — écran « Ajouter un morceau » en fenêtre (B)
+Interdits confirmés : pas de push, pas de `git add .`, aucun code admin, clé publique seule, aucune écriture Supabase ; le banc utilise un faux code (`essai-faux-code-hm6c`) qui n'est jamais valide, et le bouton d'enregistrement de l'ajout n'est jamais cliqué.
+Code : l'ajout s'ouvre dans `fenetre.tsx` (titre « Ajouter un morceau ») ; `fenetreLogic.ts` gagne l'état `ajouter` (`FENETRE_AJOUT`, titre) ; `fenetresListe.tsx` reçoit le contenu de l'ajout par `rendreAjout` ; `admin.tsx` ouvre la fenêtre par le bouton « Ajouter un morceau » (plus de bloc en ligne au-dessus du tableau) ; `ajout.tsx` perd son cadre et son titre, garde « Fermer » en bas, et son champ de recherche porte le focus initial. L'écoute des versions passe toujours par `sonUnique.ts` ; fermer la fenêtre arrête le son.
+
+| mesure | attendu | mesuré | verdict |
+|---|---|---|---|
+| banc `scripts/hm6c/ajout.mjs` (page d'essai `scripts/hm6c/banc.html`, sans code) : ouverture avec la page défilée tout en bas (bouton hors de la vue, clic déclenché par le script), 1100 px (hauteur 800) et 390 px (hauteur 700) | fenêtre entièrement dans la zone d'affichage | 1100 px : haut 188, bas 612 ; 390 px : haut 138, bas 562 ; gauche et droite dans l'écran | OK |
+| même banc : rôle, `aria-modal`, titre | présents | présents (2 largeurs) | OK |
+| même banc : focus initial | champ de recherche | `rech` (2 largeurs) | OK |
+| même banc : fond bloqué, défilement inchangé, rendu à la fermeture | conforme | conforme (2 largeurs) | OK |
+| même banc : recherche libre « Wannabe Spice Girls » | versions listées | 15 versions | OK |
+| même banc : écoute d'une version puis d'une autre | 1 seule lecture | 1 lecture | OK |
+| même banc : fermeture par Échap (le son s'arrête), par « Fermer », par clic sur le fond | 0 fenêtre, 0 lecture | 0 fenêtre, 0 lecture (2 largeurs) | OK |
+| même banc : écoute d'une ligne de la liste puis d'une version dans l'ajout | repère de la ligne retiré, 1 seule lecture | repère 1 puis 0, 1 lecture (2 largeurs) | OK |
+| même banc, total | 24 contrôles OK | 24/24 OK, 0 KO | OK |
+| banc jeu HM3b rejoué | 8/8 | 8/8 OK | OK |
+| banc écoute HM5a rejoué | 11/11 | 11/11 OK | OK |
+| banc refus faux code HM3c rejoué | 6/6 | 6/6 OK | OK |
+| banc fenêtres HM6a rejoué | 38/38 | 38/38 OK | OK |
+| Vitest (8 fichiers) | tout vert | 102 tests verts | OK |
+| `npm run build` | sans erreur ni avertissement | sans erreur ni avertissement | OK |
+
+Mutations de contrôle sur `fenetreLogic.test.ts` : titre de l'ajout altéré → 1 test casse sur 9 ; `FENETRE_AJOUT` renvoyant l'état fermé → 1 test casse.
+Checklist charte §7 : [x] zéro emoji (recherche sur src, scripts, index.html : rien) ; [x] accents dans les textes affichés, aucun dans les identifiants ; [x] aucun hex hors `src/tokens.css`, hors la copie de `theme-color` dans `index.html` (HM6b) ; [x] logique d'ouverture et de titre dans `fenetreLogic.ts` ; [x] tests verts, mutations mordantes ; [x] pas de tableau ni cellule vide muet ; [x] codes machine traduits (inchangé : `traduireErreur`).
+Contrôle secrets avant le commit : `./scripts/controle_secrets.sh` → « rien trouvé (63 fichiers) », code 0.
+Non prouvé : l'enregistrement réel d'un ajout avec le vrai code (essai de Luc) ; le clavier mobile réel ; en 390 px de large, après une recherche, la liste de 15 versions fait défiler l'intérieur de la fenêtre (le haut de la fenêtre reste dans l'écran : mesuré) ; le focus après « Choisir » (le bouton cliqué disparaît : le focus passe au document, Échap fonctionne toujours).
+ARRÊT — raison 6 (critère de fin atteint) ; publication = geste de Luc.
+Publier : cd ~/hitster-maison && git push

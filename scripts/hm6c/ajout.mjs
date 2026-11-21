@@ -1,0 +1,78 @@
+// Banc navigateur HM6c : fenêtre d'ajout visible quel que soit le défilement, 1100 px et 390 px ; écoute des versions (son unique). Sans code, aucune écriture.
+import { createRequire } from 'node:module'
+const { chromium } = createRequire(process.env.PW_DIR + '/')('playwright-core')
+const b = await chromium.launch({ executablePath: process.env.CHROME_BIN, args: ['--autoplay-policy=no-user-gesture-required'] })
+const res = []
+const noter = (test, attendu, mesure, ok) => res.push(`| ${test} | ${attendu} | ${mesure} | ${ok ? 'OK' : 'KO'} |`)
+for (const [largeur, hauteur] of [[1100, 800], [390, 700]]) {
+  const v = `${largeur} px`
+  const p = await b.newPage({ viewport: { width: largeur, height: hauteur } })
+  await p.addInitScript(() => {
+    window.__els = new Set()
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function () { window.__els.add(this); return play.call(this) }
+  })
+  await p.goto('http://localhost:5199/hitster-maison/scripts/hm6c/banc.html')
+  const lignes = p.locator('tbody tr')
+  await lignes.nth(200).waitFor()
+  const lectures = () => p.evaluate(() => [...window.__els].filter((a) => !a.paused && a.src.startsWith('http')).length)
+  const attendre = (n) => p.waitForFunction((n) => [...window.__els].filter((a) => !a.paused && a.src.startsWith('http') && a.currentTime > 0.3).length === n, n, { timeout: 15000 }).then(() => true, () => false)
+  const ouvrir = () => p.evaluate(() => [...document.querySelectorAll('button')].find((x) => x.textContent === 'Ajouter un morceau').click())
+  const nb = () => p.getByRole('dialog').count()
+
+  // 1. ouverture alors que la page est défilée tout en bas (bouton hors de la vue : clic déclenché par le script)
+  await lignes.nth(await lignes.count() - 1).scrollIntoViewIfNeeded()
+  const y0 = await p.evaluate(() => window.scrollY)
+  await ouvrir()
+  const d = p.getByRole('dialog')
+  await d.waitFor()
+  const r = await d.evaluate((el) => { const r = el.getBoundingClientRect(); return { haut: r.top, bas: r.bottom, gauche: r.left, droite: r.right, iw: innerWidth, ih: innerHeight } })
+  noter(`${v} page défilée en bas (y=${y0 | 0}) : fenêtre d'ajout dans la zone d'affichage`, '0 <= haut, bas <= hauteur, 0 <= gauche, droite <= largeur', `haut ${r.haut | 0}, bas ${r.bas | 0}/${r.ih}, gauche ${r.gauche | 0}, droite ${r.droite | 0}/${r.iw}`, r.haut >= 0 && r.bas <= r.ih && r.gauche >= 0 && r.droite <= r.iw)
+  noter(`${v} rôle, aria-modal, titre`, 'true, « Ajouter un morceau »', `${await d.getAttribute('aria-modal')}, « ${await p.locator(`[id="${await d.getAttribute('aria-labelledby')}"]`).textContent()} »`, (await d.getAttribute('aria-modal')) === 'true')
+  const foc = await p.evaluate(() => document.activeElement.id)
+  noter(`${v} focus initial`, 'rech (champ de recherche)', foc, foc === 'rech')
+  noter(`${v} fond bloqué`, 'overflow hidden, scrollY inchangé', `${await p.evaluate(() => document.body.style.overflow)}, ${(await p.evaluate(() => window.scrollY)) === y0 ? 'inchangé' : 'changé'}`, (await p.evaluate(() => document.body.style.overflow)) === 'hidden' && (await p.evaluate(() => window.scrollY)) === y0)
+  // 2. recherche et écoute des versions : un seul son
+  await p.getByLabel('Titre et artiste').fill('Wannabe Spice Girls')
+  await p.getByRole('button', { name: 'Chercher' }).click()
+  const versions = p.getByRole('list', { name: 'Versions trouvées' }).locator('li')
+  await versions.first().waitFor()
+  noter(`${v} recherche libre : versions listées`, '>= 2', String(await versions.count()), (await versions.count()) >= 2)
+  const ecouter = p.getByRole('list', { name: 'Versions trouvées' }).getByRole('button', { name: 'Écouter' })
+  await ecouter.nth(0).click()
+  const a1 = await attendre(1)
+  await ecouter.nth(1).click()
+  await p.waitForTimeout(800)
+  noter(`${v} écoute d'une version puis d'une autre`, '1 seule lecture à la fois', `${await lectures()} lecture(s)`, a1 && (await lectures()) === 1)
+  noter(`${v} champ de recherche encore atteignable (haut de la fenêtre dans l'écran)`, 'haut >= 0', String(await d.evaluate((el) => el.getBoundingClientRect().top | 0)), (await d.evaluate((el) => el.getBoundingClientRect().top)) >= 0)
+  // 3. Échap ferme et coupe le son
+  await p.keyboard.press('Escape')
+  await p.waitForTimeout(300)
+  noter(`${v} Échap ferme et arrête le son`, '0 fenêtre, 0 lecture', `${await nb()} fenêtre, ${await lectures()} lecture`, (await nb()) === 0 && (await lectures()) === 0)
+  noter(`${v} défilement rendu`, 'overflow vide', `« ${await p.evaluate(() => document.body.style.overflow)} »`, (await p.evaluate(() => document.body.style.overflow)) === '')
+  // 4. « Fermer » et clic sur le fond
+  await ouvrir(); await d.waitFor()
+  await d.getByRole('button', { name: 'Fermer', exact: true }).click()
+  noter(`${v} « Fermer » ferme`, '0 fenêtre', String(await nb()), (await nb()) === 0)
+  await ouvrir(); await d.waitFor()
+  await p.mouse.click(3, 3)
+  noter(`${v} clic sur le fond ferme`, '0 fenêtre', String(await nb()), (await nb()) === 0)
+  // 5. écoute de la liste puis écoute de l'ajout : le son passe à l'ajout
+  await p.evaluate(() => window.scrollTo(0, 0))
+  await lignes.first().getByRole('button', { name: 'Écouter' }).click()
+  const a2 = await attendre(1)
+  const avant = await p.getByTestId('en-lecture').count()
+  await p.getByRole('button', { name: 'Ajouter un morceau' }).click()
+  await d.waitFor()
+  await p.getByLabel('Titre et artiste').fill('Wannabe Spice Girls')
+  await p.getByRole('button', { name: 'Chercher' }).click()
+  await versions.first().waitFor()
+  await ecouter.nth(0).click()
+  await p.waitForTimeout(1500)
+  noter(`${v} écoute de la liste puis de l'ajout`, 'repère de la liste retiré, 1 seule lecture', `repère ${avant} puis ${await p.getByTestId('en-lecture').count()} ; ${await lectures()} lecture(s)`, a2 && avant === 1 && (await p.getByTestId('en-lecture').count()) === 0 && (await lectures()) === 1)
+  await p.keyboard.press('Escape')
+  await p.close()
+}
+console.log('| test | attendu | mesuré | verdict |\n|---|---|---|---|\n' + res.join('\n'))
+await b.close()
+process.exit(res.some((r) => r.endsWith('KO |')) ? 1 : 0)

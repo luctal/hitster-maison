@@ -12,6 +12,7 @@ export type EtatFenetre =
   | { genre: 'fermee' }
   | ({ genre: 'modifier' } & ChampsModification)
   | { genre: 'supprimer'; morceau: Morceau }
+  | { genre: 'ajouter' }
 
 export const FENETRE_FERMEE: EtatFenetre = { genre: 'fermee' }
 
@@ -22,6 +23,8 @@ export function ouvrirModification(m: Morceau): EtatFenetre {
 export function ouvrirSuppression(m: Morceau): EtatFenetre {
   return { genre: 'supprimer', morceau: m }
 }
+
+export const FENETRE_AJOUT: EtatFenetre = { genre: 'ajouter' }
 
 export function estOuverte(e: EtatFenetre): boolean {
   return e.genre !== 'fermee'
@@ -34,6 +37,7 @@ export function changerChamp(e: EtatFenetre, champ: 'titre' | 'artiste' | 'annee
 export function titreFenetre(e: EtatFenetre): string {
   if (e.genre === 'modifier') return 'Modifier le morceau'
   if (e.genre === 'supprimer') return 'Confirmer la suppression'
+  if (e.genre === 'ajouter') return 'Ajouter un morceau'
   return ''
 }
 

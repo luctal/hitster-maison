@@ -3,7 +3,7 @@ import { codeRetenu, modifierMorceau, oublierCode, retenirCode, supprimerMorceau
 import { basculerTri, filtrerMorceaux, TRI_DEFAUT, trierMorceaux, validerSaisie, type Colonne, type Tri } from './adminLogic'
 import { Ajout } from './ajout'
 import { MSG_CODE_INCORRECT, traduireErreur } from './erreursLogic'
-import { estOuverte, FENETRE_FERMEE, ouvrirModification, ouvrirSuppression, type EtatFenetre } from './fenetreLogic'
+import { estOuverte, FENETRE_AJOUT, FENETRE_FERMEE, ouvrirModification, ouvrirSuppression, type EtatFenetre } from './fenetreLogic'
 import { FenetresListe } from './fenetresListe'
 import { ListeMorceaux } from './liste'
 import type { Morceau } from './types'
@@ -88,7 +88,6 @@ function Gestion({ code, morceaux, surChange, surQuitter }: { code: string } & P
   const [filtre, setFiltre] = useState('')
   const [fenetre, setFenetre] = useState<EtatFenetre>(FENETRE_FERMEE)
   const [erreursChamps, setErreursChamps] = useState<Record<string, string>>({})
-  const [ajoutOuvert, setAjoutOuvert] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
 
@@ -146,10 +145,9 @@ function Gestion({ code, morceaux, surChange, surQuitter }: { code: string } & P
       {message && !estOuverte(fenetre) && <p className="rounded-lg bg-bordeaux/10 p-3 text-bordeaux" role="alert">{message}</p>}
       <div className="flex flex-col gap-3 sm:flex-row">
         <input className={champ} placeholder="Filtrer par titre ou artiste" aria-label="Filtrer" value={filtre} onChange={(e) => setFiltre(e.target.value)} />
-        <button type="button" className={`${bouton} bg-vert-sombre text-fond`} onClick={() => setAjoutOuvert(true)}>Ajouter un morceau</button>
+        <button type="button" className={`${bouton} bg-vert-sombre text-fond`} onClick={() => ouvrir(FENETRE_AJOUT)}>Ajouter un morceau</button>
       </div>
-      {ajoutOuvert && <Ajout code={code} morceaux={morceaux} surFermer={() => setAjoutOuvert(false)} surAjoute={() => { setAjoutOuvert(false); surChange() }} />}
-      <FenetresListe etat={fenetre} surEtat={setFenetre} surFermer={fermerFenetre} surEnregistrer={enregistrer} surConfirmer={supprimer} erreursChamps={erreursChamps} message={message} occupe={occupe} />
+      <FenetresListe etat={fenetre} surEtat={setFenetre} surFermer={fermerFenetre} surEnregistrer={enregistrer} surConfirmer={supprimer} erreursChamps={erreursChamps} message={message} occupe={occupe} rendreAjout={() => <Ajout code={code} morceaux={morceaux} surFermer={fermerFenetre} surAjoute={() => { fermerFenetre(); surChange() }} />} />
       <ListeMorceaux
         lignes={lignes}
         tri={tri}

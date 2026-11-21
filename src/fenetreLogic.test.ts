@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changerChamp, estEchap, estOuverte, FENETRE_FERMEE, ouvrirModification, ouvrirSuppression, questionSuppression, titreFenetre } from './fenetreLogic'
+import { changerChamp, estEchap, FENETRE_AJOUT, estOuverte, FENETRE_FERMEE, ouvrirModification, ouvrirSuppression, questionSuppression, titreFenetre } from './fenetreLogic'
 import type { Morceau } from './types'
 
 const m: Morceau = { id: 7, titre: 'Wannabe', artiste: 'Spice Girls', annee: 1996, categorie: null, deezer_id: 3133738, a_verifier: false }
@@ -33,6 +33,11 @@ describe('fenêtres Modifier / Supprimer', () => {
     expect(changerChamp(FENETRE_FERMEE, 'titre', 'x')).toBe(FENETRE_FERMEE)
     const s = ouvrirSuppression(m)
     expect(changerChamp(s, 'titre', 'x')).toBe(s)
+  })
+  it('ouvrir l’ajout : fenêtre ouverte, titre dédié, remplace une autre fenêtre', () => {
+    expect(estOuverte(FENETRE_AJOUT)).toBe(true)
+    expect(titreFenetre(FENETRE_AJOUT)).toBe('Ajouter un morceau')
+    expect(changerChamp(FENETRE_AJOUT, 'titre', 'x')).toBe(FENETRE_AJOUT)
   })
   it('question de suppression nomme le morceau', () => {
     expect(questionSuppression(m)).toBe('Supprimer « Wannabe » de Spice Girls ? Il sera masqué de la liste et récupérable par le chat.')
