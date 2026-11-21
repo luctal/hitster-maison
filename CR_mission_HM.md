@@ -241,3 +241,28 @@ Contrôle secrets avant le commit : `./scripts/controle_secrets.sh` → « rien 
 Non prouvé : Modifier et Supprimer avec le vrai code sur la version en ligne (enregistrement, suppression effective : essai de Luc après publication) ; clavier mobile réel (iOS et Android : l'espace visible rétréci par le clavier n'est pas simulé) ; l'écran d'ajout, inchangé et toujours en ligne en haut de la liste.
 ARRÊT — raison 6 (critère de fin atteint) ; publication = geste de Luc.
 Publier : cd ~/hitster-maison && git push
+
+---
+# Complément HM6 — HM6b et HM6c
+Réponse du chat reçue : HM6a accepté (`de483dc`) ; l'écran d'ajout passe en fenêtre (HM6c) ; HM6b ajouté. Lecture au moment de la reprise : branche `main`, arbre propre, dernier commit `de483dc`.
+
+## HM6b — icône sur l'écran d'accueil (B)
+Interdits confirmés : pas de push, pas de `git add .`, aucun code admin, clé publique seule, aucune écriture Supabase, pas de service worker.
+Ajouts : `public/icone.svg` (disque vinyle stylisé : fond `vert-sombre`, disque `sage`, sillons `moss`, reflet et étiquette `fond`), `public/apple-touch-icon.png` (180), `public/icone-192.png`, `public/icone-512.png`, `public/icone-512-maskable.png` (motif réduit à 78 %, rayon 148 px dans la zone de sécurité de 205 px), `public/manifest.webmanifest`, liens et balises dans `index.html` (`manifest`, `icon`, `apple-touch-icon`, `theme-color`, `apple-mobile-web-app-capable`, `mobile-web-app-capable`, `apple-mobile-web-app-title` « Hitster »), `scripts/icones/generer.mjs` (génère le SVG et les PNG avec `sharp` ; couleurs lues dans `src/tokens.css`), `src/manifeste.test.ts`. Dépendances de développement ajoutées : `sharp` (génération des icônes) et `@types/node` (le test lit des fichiers ; `tsconfig.json` : `types` + `node`).
+Couleurs hexadécimales hors `src/tokens.css` (admises par l'ordre, recopiées des tokens) : `public/manifest.webmanifest` (`background_color` = `fond`, `theme_color` = `vert-sombre`), `index.html` (`theme-color`), et `public/icone.svg` (fichier image généré, mêmes tokens). `src/manifeste.test.ts` vérifie que les copies égalent les tokens.
+
+| mesure | attendu | mesuré | verdict |
+|---|---|---|---|
+| `npm run build` : contenu de `dist/` | manifeste + 4 icônes (+ SVG) | `manifest.webmanifest`, `apple-touch-icon.png`, `icone-192.png`, `icone-512.png`, `icone-512-maskable.png`, `icone.svg` | OK |
+| `vite preview` (banc `scripts/hm6b/manifeste.mjs`) : 6 fichiers sous `/hitster-maison/` | 200 | 200 pour les 6 (manifeste en `application/manifest+json`) | OK |
+| manifeste lu par Chromium (`Page.getAppManifest`) | sans erreur ; nom, `start_url`, icônes | aucune erreur ; « Hitster maison » / « Hitster » ; `start_url` et `scope` `/hitster-maison/` ; 3 icônes dont 1 maskable | OK |
+| installabilité Chromium (`Page.getInstallabilityErrors`, profil persistant) | aucune erreur | aucune erreur (avec le contexte éphémère de Playwright : seule erreur `in-incognito`, due au contexte, pas à l'appli) | OK |
+| `index.html` servi : `apple-touch-icon` et `theme-color` | sous `/hitster-maison/`, couleur du token | conforme | OK |
+| banc, total | 12 contrôles OK | 12/12 | OK |
+| Vitest (8 fichiers) | tout vert | 101 tests verts | OK |
+| `npm run build` et `tsc` | sans erreur ni avertissement | sans erreur ni avertissement | OK |
+
+Mutations de contrôle sur `manifeste.test.ts` (fichier restauré à chaque fois) : `theme_color` différent du token → 1 test casse sur 5 ; plus d'icône `maskable` → 1 test casse ; lien du manifeste cassé dans `index.html` → 1 test casse.
+Checklist charte §7 : [x] zéro emoji (recherche sur src, scripts, index.html, public : rien) ; [x] accents dans les textes affichés (description du manifeste), aucun dans les identifiants ni les noms de fichiers ; [x] aucun hex en dur dans le code : seuls le manifeste, `index.html` et l'image SVG, notés ci-dessus ; [x] aucune logique d'écran ajoutée (le test lit des fichiers) ; [x] tests verts, mutations mordantes ; [x] aucun tableau ajouté ; [x] aucun code machine ajouté.
+Contrôle secrets avant le commit : `./scripts/controle_secrets.sh` → « rien trouvé (60 fichiers) », code 0.
+Non prouvé : le message de l'Android de Luc après publication (l'installabilité est mesurée sur localhost, pas sur https://luctal.github.io/hitster-maison/) ; l'affichage réel de l'icône (maskable) sur l'écran d'accueil de Android et d'iOS ; l'icône est regardée sur les PNG générés seulement.
