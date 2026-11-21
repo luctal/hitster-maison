@@ -90,3 +90,36 @@ Mutations de contrôle :
 Contrôles avant commit : aucun hexadécimal hors `src/tokens.css`, aucun emoji (recherche sur src, scripts, index.html, CR : rien).
 Non prouvé : tout ce qui demande le vrai code (affichage du tableau, tri au clic, modifier, ajouter, supprimer) : essai à la main par Luc ; rendu visuel PC et téléphone ; écoute des versions dans l'écran d'ajout.
 Contrôle secrets : `./scripts/controle_secrets.sh` → « rien trouvé (34 fichiers) », code 0. Commit : HM3c, aucun push.
+
+## HM3d — passe charte, build, instructions (B)
+Interdits confirmés : pas de push, pas de `git add .`, aucun code admin, clé publique seule, aucune écriture Supabase.
+Ajout : `README.md` (instructions PC : `npm run dev` ; téléphone : `npm run dev -- --host` ; vérifications).
+
+| mesure | attendu | mesuré | verdict |
+|---|---|---|---|
+| `npx vitest run` | tout vert | 5 fichiers, 79 tests verts | OK |
+| `npm run build` et `npx tsc --noEmit` | sans erreur ni avertissement | sans erreur ni avertissement | OK |
+
+Checklist charte, section 7 :
+- [x] Zéro emoji dans les fichiers modifiés : recherche sur src, scripts, index.html, CR (plages emoji) → rien. Les flèches de tri ▲ ▼ sont des symboles typographiques, pas des emoji.
+- [x] Accents présents dans tous les textes affichés, aucun dans les identifiants : recherche des accents hors chaînes et commentaires → seulement du texte affiché (JSX) ; aucun nom de fichier accentué.
+- [x] Couleurs par tokens, aucun hex en dur : recherche `#xxxxxx` hors `src/tokens.css` → rien.
+- [x] Logique nouvelle dans le fichier de logique, pas dans le rendu : jeuLogic, adminLogic, ajoutLogic, deezerLogic, erreursLogic ; les `.tsx` ne font que rendre et appeler.
+- [x] Tests verts, mutation de contrôle mordante : 79 tests verts ; 9 mutations jouées au total (4 en HM3b, 5 en HM3c), toutes mordent, au moins une par jeu de tests (voir HM3b et HM3c).
+- [x] Aucune cellule ni tableau vide muet : catégorie absente → « — » ; tableau vide → message (liste vide / aucun résultat pour le filtre) ; version sans album → « — ».
+- [x] Codes machine traduits, avec repli sur le code : `code invalide` → « Code incorrect. » ; erreurs réseau → « Connexion impossible, réessaie. » ; extrait absent → message dédié ; inconnu → code brut (repli).
+
+Critères de fin :
+| critère | mesuré | verdict |
+|---|---|---|
+| HM1 : 5/5 extraits joués en JSONP | 5/5 (CR plus haut) | OK |
+| page locale : 227 morceaux actifs | 227 | OK |
+| Vitest vert, une mutation mordante par jeu de tests | 79 tests ; 5 jeux, chacun avec au moins une mutation qui casse un test | OK |
+| `npm run build` sans erreur ni avertissement | oui | OK |
+| checklist §7 cochée ci-dessus | 7/7 | OK |
+| 4 commits ciblés, aucun push | HM3a, HM3b, HM3c, HM3d ; `git push` jamais lancé | OK |
+
+Non prouvé : essais avec le vrai code (tableau, tri au clic, modifier, ajouter, supprimer) à faire par Luc ; rendu visuel sur PC et téléphone ; lecture sur vrai téléphone ; fin d'extrait réelle (simulée dans le banc) ; contrôle de la charte §8 (polices Montserrat et Barlow chargées depuis Google Fonts, non vérifié hors ligne).
+Reste pour Luc : essai manuel PC et téléphone, `git push` (remote `origin` déjà déclaré, aucun push fait), activation GitHub Pages (HM5).
+ARRÊT — raison 6 : critère de fin atteint, aucune question bloquante.
+Contrôle secrets avant le commit HM3d : `./scripts/controle_secrets.sh` → « rien trouvé (35 fichiers) », code 0.
