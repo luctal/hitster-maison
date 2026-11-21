@@ -295,3 +295,10 @@ Contrôle secrets avant le commit : `./scripts/controle_secrets.sh` → « rien 
 Non prouvé : l'enregistrement réel d'un ajout avec le vrai code (essai de Luc) ; le clavier mobile réel ; en 390 px de large, après une recherche, la liste de 15 versions fait défiler l'intérieur de la fenêtre (le haut de la fenêtre reste dans l'écran : mesuré) ; le focus après « Choisir » (le bouton cliqué disparaît : le focus passe au document, Échap fonctionne toujours).
 ARRÊT — raison 6 (critère de fin atteint) ; publication = geste de Luc.
 Publier : cd ~/hitster-maison && git push
+
+## HM13a — vérification Deezer lot 2025-2026 (lecture seule)
+- Fichiers : scripts/hm13/candidats.csv (résultat), candidats.txt, recherche.mjs, doublons.mjs (API publique Deezer, aucune écriture, aucune écriture Supabase).
+- 31 candidats : 31 GARDÉS, 0 écarté (année, preview ou introuvable).
+- GARDÉS par année : 2025 = 8 (Loser, Choosin' Texas, Raindance, So Easy, Man I Need, Dracula, The Fate of Ophelia, Golden) ; 2026 = 23.
+- À vérifier (a_verifier=true) : Jamaican (Bam Bam) (Deezer 2026-03-09 mais ISRC code 25, peut être 2025) ; Great Expectation (seule fiche = Visitor Deluxe, réédition possible). Gardés dans tous les cas.
+- Limite : l'année vient de la release_date Deezer croisée avec l'ISRC ; les singles sortis hors Deezer plus tôt ne sont pas vus.
