@@ -3,6 +3,8 @@ import { codeRetenu, modifierMorceau, oublierCode, retenirCode, supprimerMorceau
 import { basculerTri, filtrerMorceaux, TRI_DEFAUT, trierMorceaux, validerSaisie, type Colonne, type Tri } from './adminLogic'
 import { Ajout } from './ajout'
 import { MSG_CODE_INCORRECT, traduireErreur } from './erreursLogic'
+import { estOuverte, FENETRE_FERMEE, ouvrirModification, ouvrirSuppression, type EtatFenetre } from './fenetreLogic'
+import { FenetresListe } from './fenetresListe'
 import { ListeMorceaux } from './liste'
 import type { Morceau } from './types'
 
@@ -84,9 +86,8 @@ export function Admin({ morceaux, surChange, surQuitter }: Props) {
 function Gestion({ code, morceaux, surChange, surQuitter }: { code: string } & Props) {
   const [tri, setTri] = useState<Tri>(TRI_DEFAUT)
   const [filtre, setFiltre] = useState('')
-  const [edition, setEdition] = useState<{ id: number; titre: string; artiste: string; annee: string } | null>(null)
+  const [fenetre, setFenetre] = useState<EtatFenetre>(FENETRE_FERMEE)
   const [erreursChamps, setErreursChamps] = useState<Record<string, string>>({})
-  const [aSupprimer, setASupprimer] = useState<Morceau | null>(null)
   const [ajoutOuvert, setAjoutOuvert] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
@@ -106,22 +107,33 @@ function Gestion({ code, morceaux, surChange, surQuitter }: { code: string } & P
     }
   }
 
+  function ouvrir(e: EtatFenetre) {
+    setMessage(null)
+    setErreursChamps({})
+    setFenetre(e)
+  }
+  function fermerFenetre() {
+    setMessage(null)
+    setErreursChamps({})
+    setFenetre(FENETRE_FERMEE)
+  }
+
   const enregistrer = () =>
     proteger(async () => {
-      if (!edition) return
-      const v = validerSaisie(edition)
+      if (fenetre.genre !== 'modifier') return
+      const v = validerSaisie(fenetre)
       if (!v.ok) return setErreursChamps(v.erreurs as Record<string, string>)
       setErreursChamps({})
-      await modifierMorceau(code, edition.id, v.valeur.titre, v.valeur.artiste, v.valeur.annee)
-      setEdition(null)
+      await modifierMorceau(code, fenetre.id, v.valeur.titre, v.valeur.artiste, v.valeur.annee)
+      setFenetre(FENETRE_FERMEE)
       surChange()
     })
 
   const supprimer = () =>
     proteger(async () => {
-      if (!aSupprimer) return
-      await supprimerMorceau(code, aSupprimer.id)
-      setASupprimer(null)
+      if (fenetre.genre !== 'supprimer') return
+      await supprimerMorceau(code, fenetre.morceau.id)
+      setFenetre(FENETRE_FERMEE)
       surChange()
     })
 
@@ -131,44 +143,20 @@ function Gestion({ code, morceaux, surChange, surQuitter }: { code: string } & P
         <h2 className="font-titre text-xl font-extrabold">Mode admin ({morceaux.length} morceaux)</h2>
         <button type="button" className={`${bouton} bg-gris text-vert-sombre`} onClick={surQuitter}>Quitter le mode admin</button>
       </div>
-      {message && <p className="rounded-lg bg-bordeaux/10 p-3 text-bordeaux" role="alert">{message}</p>}
+      {message && !estOuverte(fenetre) && <p className="rounded-lg bg-bordeaux/10 p-3 text-bordeaux" role="alert">{message}</p>}
       <div className="flex flex-col gap-3 sm:flex-row">
         <input className={champ} placeholder="Filtrer par titre ou artiste" aria-label="Filtrer" value={filtre} onChange={(e) => setFiltre(e.target.value)} />
         <button type="button" className={`${bouton} bg-vert-sombre text-fond`} onClick={() => setAjoutOuvert(true)}>Ajouter un morceau</button>
       </div>
       {ajoutOuvert && <Ajout code={code} morceaux={morceaux} surFermer={() => setAjoutOuvert(false)} surAjoute={() => { setAjoutOuvert(false); surChange() }} />}
-      {edition && (
-        <div className="space-y-3 rounded-xl border border-sage p-4">
-          <h3 className="font-titre text-lg font-extrabold">Modifier le morceau</h3>
-          {(['titre', 'artiste', 'annee'] as const).map((k) => (
-            <div key={k}>
-              <label className="font-semibold" htmlFor={`ed-${k}`}>{k === 'titre' ? 'Titre' : k === 'artiste' ? 'Artiste ou groupe' : 'Année'}</label>
-              <input id={`ed-${k}`} className={champ} value={edition[k]} inputMode={k === 'annee' ? 'numeric' : undefined} onChange={(e) => setEdition({ ...edition, [k]: e.target.value })} />
-              {erreursChamps[k] && <p className="text-bordeaux">{erreursChamps[k]}</p>}
-            </div>
-          ))}
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <button type="button" className={`${bouton} bg-vert-sombre text-fond`} onClick={enregistrer} disabled={occupe}>Enregistrer</button>
-            <button type="button" className={`${bouton} bg-gris text-vert-sombre`} onClick={() => setEdition(null)}>Annuler</button>
-          </div>
-        </div>
-      )}
-      {aSupprimer && (
-        <div className="space-y-3 rounded-xl border border-bordeaux p-4" role="alertdialog" aria-label="Confirmer la suppression">
-          <p>Supprimer « {aSupprimer.titre} » de {aSupprimer.artiste} ? Il sera masqué de la liste et récupérable par le chat.</p>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <button type="button" className={`${bouton} bg-bordeaux text-fond`} onClick={supprimer} disabled={occupe}>Confirmer la suppression</button>
-            <button type="button" className={`${bouton} bg-gris text-vert-sombre`} onClick={() => setASupprimer(null)}>Annuler</button>
-          </div>
-        </div>
-      )}
+      <FenetresListe etat={fenetre} surEtat={setFenetre} surFermer={fermerFenetre} surEnregistrer={enregistrer} surConfirmer={supprimer} erreursChamps={erreursChamps} message={message} occupe={occupe} />
       <ListeMorceaux
         lignes={lignes}
         tri={tri}
         surTri={(c: Colonne) => setTri(basculerTri(tri, c))}
         messageVide={filtre.trim() === '' ? 'Aucun morceau actif : la liste est vide.' : 'Aucun morceau ne correspond au filtre.'}
-        surModifier={(m) => { setEdition({ id: m.id, titre: m.titre, artiste: m.artiste, annee: String(m.annee) }); setErreursChamps({}) }}
-        surSupprimer={setASupprimer}
+        surModifier={(m) => ouvrir(ouvrirModification(m))}
+        surSupprimer={(m) => ouvrir(ouvrirSuppression(m))}
       />
     </section>
   )

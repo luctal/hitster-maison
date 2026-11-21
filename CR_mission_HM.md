@@ -198,3 +198,46 @@ Critères de fin de la mission HM5 :
 | commits ciblés, contrôle secrets à chaque commit, aucun push | 2 commits (HM5a, HM5b) + le commit du CR HM5c ; contrôle secrets joué ; `git push` jamais lancé | OK |
 ARRÊT — raison 6 (critère de fin atteint) ; les gestes C 1 à 5 sont à Luc.
 Contrôle secrets avant le commit HM5c : `./scripts/controle_secrets.sh` → « rien trouvé (44 fichiers) », code 0.
+
+---
+# Mission HM6
+
+## HM6a — fenêtres Modifier et Supprimer visibles partout (B)
+Interdits confirmés : pas de push (`git push` jamais lancé), pas de `git add .`, aucun code admin (le banc n'en utilise pas), clé publique seule, aucune écriture Supabase, aucun appel d'écriture avec un code valide.
+Cause traitée : les blocs « Modifier le morceau » et « Confirmer la suppression » étaient rendus au-dessus du tableau ; cliqués depuis une ligne basse, ils s'ouvraient hors de la vue. Le message d'erreur d'une action s'affichait aussi en haut de la section : il s'affiche maintenant dans la fenêtre ouverte.
+Code :
+- `fenetre.tsx` : fenêtre unique, position fixe, centrée, fond assombri (`bg-vert-sombre/60`, token), `role="dialog"`, `aria-modal="true"`, titre relié par `aria-labelledby`, défilement interne si besoin, fond de page bloqué pendant l'ouverture, focus initial sur l'élément marqué (`data-focus-initial`), focus rendu à la fermeture, Tab bouclé dans la fenêtre ; fermeture par Échap et par clic sur le fond.
+- `fenetreLogic.ts` (+ tests) : quelle fenêtre est ouverte et pour quel morceau (ouvrir la modification ou la suppression, changer un champ, titre, question de suppression, reconnaissance de la touche Échap).
+- `fenetresListe.tsx` : contenu des deux fenêtres (rendu seul). Modifier : focus sur le titre, « Enregistrer » est le bouton d'envoi du formulaire. Supprimer : focus sur « Annuler ».
+- `admin.tsx` : branche les deux fenêtres ; plus de bloc au-dessus du tableau.
+- Non touchés : `jeu.tsx`, `useEcoute.ts`, `sonUnique.ts`, `liste.tsx`. L'écran d'ajout (`ajout.tsx`) reste affiché en ligne au-dessus du tableau : hors du périmètre de cette mission.
+
+| mesure | attendu | mesuré | verdict |
+|---|---|---|---|
+| Vitest (7 fichiers) | tout vert | 96 tests verts | OK |
+| `npm run build` | sans erreur ni avertissement | sans erreur ni avertissement | OK |
+| banc `scripts/hm6a/fenetres.mjs` (page d'essai `scripts/hm6a/banc.html`, sans code, aucune écriture) : fenêtre dans la zone d'affichage après clic sur la dernière ligne (226 sur 226), Modifier et Supprimer, 1100 px (hauteur 800) et 390 px (hauteur 700) | haut >= 0, bas <= hauteur, gauche >= 0, droite <= largeur | 1100 px : Modifier haut 205 bas 595, Supprimer haut 302 bas 498 ; 390 px : Modifier haut 125 bas 575, Supprimer haut 222 bas 478 ; gauche et droite dans l'écran | OK |
+| même banc : centrage horizontal | écart < 2 px | 0,0 px (4 cas) | OK |
+| même banc : rôle, `aria-modal`, titre relié | présents | présents (4 cas) | OK |
+| même banc : focus initial | champ titre (Modifier), « Annuler » (Supprimer) | conforme (4 cas) | OK |
+| même banc : fond bloqué | `overflow` caché, défilement de page inchangé, rendu à la fermeture | conforme (4 cas) | OK |
+| même banc : « Enregistrer » visible en 390 px et 1100 px | dans la zone d'affichage | oui | OK |
+| même banc : fermeture par Échap, par « Annuler », par clic sur le fond | 0 fenêtre | 0 fenêtre (12 cas) | OK |
+| même banc, total | 38 contrôles OK | 38/38 OK, 0 KO | OK |
+| banc jeu HM3b rejoué | 8/8 | 8/8 OK | OK |
+| banc écoute HM5a rejoué | 11/11 | 11/11 OK | OK |
+| banc refus faux code HM3c rejoué | 6/6 | 6/6 OK | OK |
+
+Écart de banc relevé et corrigé : le banc jeu HM3b attendait « 227 » ; la liste compte maintenant 226 morceaux actifs (lecture publique : 226). Le banc lit le total courant au lieu de 227 (`scripts/hm3b/jeu.mjs` modifié).
+Mutations de contrôle sur `fenetreLogic.test.ts` (source restaurée à chaque fois) :
+| mutation | résultat |
+|---|---|
+| `changerChamp` écrit toujours dans le titre | 1 test casse sur 8 |
+| `ouvrirSuppression` garde un mauvais identifiant | 2 tests cassent |
+| `estEchap` reconnaît Entrée | 1 test casse |
+
+Checklist charte §7 : [x] zéro emoji (recherche sur src, scripts, index.html : rien) ; [x] accents dans les textes affichés (Modifier le morceau, Année, Confirmer la suppression, Artiste ou groupe), aucun dans les identifiants ; [x] aucun hex hors `src/tokens.css` (recherche : rien) ; [x] logique dans `fenetreLogic.ts`, les `.tsx` ne font que rendre ; [x] tests verts, mutations mordantes ; [x] pas de tableau ni cellule vide muette (aucun tableau ajouté ; la liste garde ses messages) ; [x] codes machine traduits (les erreurs d'enregistrement passent par `traduireErreur`, affichées dans la fenêtre).
+Contrôle secrets avant le commit : `./scripts/controle_secrets.sh` → « rien trouvé (51 fichiers) », code 0.
+Non prouvé : Modifier et Supprimer avec le vrai code sur la version en ligne (enregistrement, suppression effective : essai de Luc après publication) ; clavier mobile réel (iOS et Android : l'espace visible rétréci par le clavier n'est pas simulé) ; l'écran d'ajout, inchangé et toujours en ligne en haut de la liste.
+ARRÊT — raison 6 (critère de fin atteint) ; publication = geste de Luc.
+Publier : cd ~/hitster-maison && git push
