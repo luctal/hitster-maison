@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ajouterMorceau } from './adminApi'
 import { preparerAjout, versionsDepuisRecherche, libelleVersion, type BrouillonAjout, type Version } from './ajoutLogic'
 import { validerSaisie } from './adminLogic'
 import { extraireIdDeezer } from './deezerLogic'
 import { lirePiste, rechercher } from './deezer'
 import { traduireErreur } from './erreursLogic'
+import { arreterSiProprietaire, jouer } from './sonUnique'
 import type { Morceau } from './types'
 
 interface Props {
@@ -25,7 +26,7 @@ export function Ajout({ code, morceaux, surAjoute, surFermer }: Props) {
   const [erreursChamps, setErreursChamps] = useState<Record<string, string>>({})
   const [message, setMessage] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
-  const audio = useRef<HTMLAudioElement | null>(null)
+  useEffect(() => () => arreterSiProprietaire('ajout'), [])
 
   async function proteger(f: () => Promise<void>) {
     setOccupe(true)
@@ -64,10 +65,7 @@ export function Ajout({ code, morceaux, surAjoute, surFermer }: Props) {
     })
 
   const ecouter = (url: string) => {
-    const a = audio.current
-    if (!a) return
-    a.src = url
-    void a.play().catch(() => setMessage('Lecture impossible sur cet appareil.'))
+    jouer(url, 'ajout').catch(() => setMessage('Lecture impossible sur cet appareil.'))
   }
 
   const ajouter = () =>
@@ -82,7 +80,6 @@ export function Ajout({ code, morceaux, surAjoute, surFermer }: Props) {
 
   return (
     <section className="space-y-4 rounded-xl border border-sage p-4">
-      <audio ref={audio} />
       <div className="flex items-center justify-between">
         <h2 className="font-titre text-xl font-extrabold">Ajouter un morceau</h2>
         <button type="button" className="underline" onClick={surFermer}>Fermer</button>

@@ -123,3 +123,31 @@ Non prouvé : essais avec le vrai code (tableau, tri au clic, modifier, ajouter,
 Reste pour Luc : essai manuel PC et téléphone, `git push` (remote `origin` déjà déclaré, aucun push fait), activation GitHub Pages (HM5).
 ARRÊT — raison 6 : critère de fin atteint, aucune question bloquante.
 Contrôle secrets avant le commit HM3d : `./scripts/controle_secrets.sh` → « rien trouvé (35 fichiers) », code 0.
+
+---
+# Mission HM5
+
+## HM5a — écoute dans la liste admin (B)
+Interdits confirmés : pas de push (`git push` jamais lancé), pas de `git add .`, aucun code admin (le banc n'en utilise pas), clé publique seule, aucune écriture Supabase.
+Code : `ecouteLogic.ts` (état d'écoute : cliquer, charger, terminer, libellé, message sans extrait), `sonUnique.ts` (un seul lecteur audio pour la page, propriétaire du son, déblocage par son silencieux ignoré à sa fin), `useEcoute.ts` (relie la logique au son ; relit `/track/{id}` à chaque écoute), `liste.tsx` (tableau admin extrait de `admin.tsx`, essayable sans le code). Le bouton « Écouter » devient « Arrêter », la ligne en cours est teintée et porte un repère « en lecture » ; l'écran d'ajout utilise le même lecteur (écoute d'un côté arrête l'autre). `jeu.tsx` n'est pas modifié.
+
+| mesure | attendu | mesuré | verdict |
+|---|---|---|---|
+| Vitest (6 fichiers) | tout vert | 88 tests verts | OK |
+| `npm run build` | sans erreur | sans erreur ni avertissement | OK |
+| banc `scripts/hm5a/ecoute.mjs` (page d'essai `scripts/hm5a/banc.html`, sans code) : écoute ligne 1 | « Arrêter », 1 lecture, 1 repère | « Arrêter », 1, 1 | OK |
+| même banc : écoute ligne 2 | 1 seule lecture, ligne 1 revient à « Écouter » | 1 lecture, « Écouter » | OK |
+| même banc : arrêt | 0 lecture, 0 repère, bouton « Écouter » | 0, 0, « Écouter » | OK |
+| même banc : morceau sans `deezer_id` | message clair, bouton non muet | « « Sans identifiant » : Pas d'extrait disponible pour ce morceau. », bouton « Écouter » | OK |
+| même banc : identifiant inconnu de Deezer | message clair, aucune lecture | même message, 0 lecture, bouton « Écouter » | OK |
+
+Mutations de contrôle sur `ecouteLogic.test.ts` (source restaurée à chaque fois) :
+| mutation | résultat |
+|---|---|
+| le second clic sur la même ligne n'arrête plus | 1 test casse sur 9 |
+| `charge` accepte la réponse tardive d'une autre ligne | 1 test casse |
+| `termine` retire n'importe quelle ligne | 1 test casse |
+
+Checklist charte §7 : [x] zéro emoji (recherche : rien) ; [x] accents dans les textes affichés, aucun dans les identifiants (recherche : seuls des textes JSX) ; [x] aucun hex hors `src/tokens.css` ; [x] logique dans `ecouteLogic.ts` (le hook et le rendu ne font que relier) ; [x] tests verts, mutations mordantes ; [x] pas de cellule ni tableau vide muet (message d'écoute affiché, bouton jamais muet) ; [x] codes machine traduits (erreur réseau d'écoute → « Connexion impossible, réessaie. »).
+Non prouvé : le tableau dans la vraie page admin (code requis) ; l'écran d'ajout arrêtant ou remplaçant une écoute du tableau (même lecteur, non essayé en navigateur) ; la lecture sur vrai téléphone ; la fin d'extrait réelle d'une écoute de tableau.
+Contrôle secrets avant le commit HM5a : `./scripts/controle_secrets.sh` → « rien trouvé (43 fichiers) », code 0.

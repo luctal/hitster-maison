@@ -3,7 +3,7 @@ import { codeRetenu, modifierMorceau, oublierCode, retenirCode, supprimerMorceau
 import { basculerTri, filtrerMorceaux, TRI_DEFAUT, trierMorceaux, validerSaisie, type Colonne, type Tri } from './adminLogic'
 import { Ajout } from './ajout'
 import { MSG_CODE_INCORRECT, traduireErreur } from './erreursLogic'
-import { Tableau, type ColonneTableau } from './tableau'
+import { ListeMorceaux } from './liste'
 import type { Morceau } from './types'
 
 interface Props {
@@ -125,32 +125,6 @@ function Gestion({ code, morceaux, surChange, surQuitter }: { code: string } & P
       surChange()
     })
 
-  const colonnes: ColonneTableau<Morceau>[] = [
-    { titre: 'Titre', cle: 'titre', rendu: (m) => m.titre },
-    { titre: 'Artiste', cle: 'artiste', rendu: (m) => m.artiste },
-    { titre: 'Année', cle: 'annee', rendu: (m) => m.annee },
-    { titre: 'Catégorie', cle: 'categorie', rendu: (m) => m.categorie ?? '—' },
-    {
-      titre: 'Statut',
-      cle: 'statut',
-      rendu: (m) =>
-        m.a_verifier ? (
-          <span className="rounded-full bg-ambre px-3 py-1 text-sm font-semibold text-fond">à vérifier</span>
-        ) : (
-          <span className="rounded-full bg-preuve-robuste px-3 py-1 text-sm font-semibold text-fond">vérifié</span>
-        ),
-    },
-    {
-      titre: 'Actions',
-      rendu: (m) => (
-        <span className="flex gap-2">
-          <button type="button" className="underline" onClick={() => { setEdition({ id: m.id, titre: m.titre, artiste: m.artiste, annee: String(m.annee) }); setErreursChamps({}) }}>Modifier</button>
-          <button type="button" className="text-bordeaux underline" onClick={() => setASupprimer(m)}>Supprimer</button>
-        </span>
-      ),
-    },
-  ]
-
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -188,13 +162,13 @@ function Gestion({ code, morceaux, surChange, surQuitter }: { code: string } & P
           </div>
         </div>
       )}
-      <Tableau
-        colonnes={colonnes}
+      <ListeMorceaux
         lignes={lignes}
-        cleLigne={(m) => m.id}
         tri={tri}
         surTri={(c: Colonne) => setTri(basculerTri(tri, c))}
         messageVide={filtre.trim() === '' ? 'Aucun morceau actif : la liste est vide.' : 'Aucun morceau ne correspond au filtre.'}
+        surModifier={(m) => { setEdition({ id: m.id, titre: m.titre, artiste: m.artiste, annee: String(m.annee) }); setErreursChamps({}) }}
+        surSupprimer={setASupprimer}
       />
     </section>
   )

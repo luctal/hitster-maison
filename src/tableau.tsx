@@ -15,9 +15,10 @@ interface Props<T> {
   tri: Tri
   surTri: (c: Colonne) => void
   messageVide: string
+  classeLigne?: (ligne: T) => string
 }
 
-export function Tableau<T>({ colonnes, lignes, cleLigne, tri, surTri, messageVide }: Props<T>) {
+export function Tableau<T>({ colonnes, lignes, cleLigne, tri, surTri, messageVide, classeLigne }: Props<T>) {
   if (lignes.length === 0) return <p className="rounded-lg bg-gris/40 p-3">{messageVide}</p>
   return (
     <div className="overflow-x-auto rounded-xl border border-sage">
@@ -39,7 +40,7 @@ export function Tableau<T>({ colonnes, lignes, cleLigne, tri, surTri, messageVid
         </thead>
         <tbody>
           {lignes.map((l) => (
-            <tr key={cleLigne(l)} className="border-t border-sage/50 hover:bg-fond-2">
+            <tr key={cleLigne(l)} className={`border-t border-sage/50 hover:bg-fond-2 ${classeLigne ? classeLigne(l) : ''}`}>
               {colonnes.map((c) => (
                 <td key={c.titre} className="px-3 py-2 align-top">
                   {c.rendu(l)}
