@@ -1,0 +1,44 @@
+# CR mission HM
+
+## HM1 — mesure Deezer en JSONP (A) — arrêt : un verdict KO
+
+Interdits confirmés : aucun secret ; clé publique seule ; aucune écriture Supabase ; pas de push ; pas de `git add .` ; le code admin n'est ni lu ni utilisé.
+Banc : `scripts/hm1/hm1.mjs` (Chromium réel, page servie sur http://localhost, lecture seule). 5 `deezer_id` lus dans `morceaux` : 3133738, 12104249, 1199548022, 1285513412, 1509944092.
+
+| test | attendu | mesuré | verdict |
+|---|---|---|---|
+| fetch direct api.deezer.com (contrôle CORS) | échec | échec (Failed to fetch) | OK |
+| JSONP /track/{id} | répond, id égal | 5/5, readable=true | OK |
+| preview | non vide | 5/5 non vide | OK |
+| lecture de l'extrait | joue plus d'une seconde | 5/5 (1,1 à 1,2 s) | OK |
+| JSONP /search?q=artist:"…" track:"…" (syntaxe de l'ordre) | au moins 1 résultat | 0 résultat sur 5/5 | KO |
+| (hors ordre, information) /search?q=titre artiste | au moins 1 résultat | 25, 1, 25, 25, 7 ; id attendu présent 4 fois sur 5 (absent : Mo Yaro) | OK |
+
+Constats complémentaires : la syntaxe stricte renvoie aussi 0 résultat en curl (Queen / Bohemian Rhapsody : 0 ; `artist:"Queen"` seul : des résultats ; `artist:"Spice Girls"` seul : 0). Le JSONP lui-même répond, ce n'est pas un problème de CORS.
+Non prouvé : la cause côté Deezer (syntaxe dégradée, temporaire ou durable) ; la stabilité de la recherche libre sur d'autres morceaux.
+Absent du message reçu : la charte graphique (annexe annoncée) et son §7 ; le cahier des charges.
+Commit : aucun à ce stade (le dépôt est initialisé, le banc n'est pas encore committé).
+
+### Avis de l'arbitre (relu, intégré)
+- Encodage écarté comme cause : la syntaxe stricte a été essayée encodée (`encodeURIComponent` dans le navigateur, `--data-urlencode` en curl), avec `artist:"X"` seul, en minuscules et avec le point de recherche `/search/track` ; même résultat. Le KO tient. Non prouvé : la cause côté Deezer.
+- Q1 complétée : option c (stricte d'abord, libre ensuite) ; la saisie directe d'un lien ou d'un `deezer_id` reste prévue pour les cas sans résultat (Mo Yaro / Lass : id attendu absent des 7 résultats).
+- Rappel : seul le `deezer_id` est stocké ; l'URL `preview`, signée et expirante, est relue par `/track/{id}` au moment du tirage.
+- Q2 étendue : la charte ET le cahier des charges manquent. Non bloquant pour HM3a à HM3c.
+- Une réponse « reco » ne couvre pas HM4 (relais Deezer, geste C).
+
+ARRÊT — raison : verdict KO (HM1, recherche stricte). Questions ouvertes : Q1 (a/b/c, reco a avec saisie directe), Q2 (coller charte + cahier des charges, reco avant HM3d).
+
+---
+## REPRISE — réponse du chat (REPONSE au CR HM1), HM3a
+Décisions reprises : Q1 recherche libre seule + saisie directe lien/id ; HM1 clos, HM4 annulé ; charte et cahier des charges reçus ; banc hm1 committé avec HM3a ; remote `origin` = https://github.com/luctal/hitster-maison.git (aucun push) ; `base: '/hitster-maison/'` ; CR unique dans le dépôt, committé à chaque étape (plus de copie ailleurs). Identité git locale du dépôt : luctal, adresse noreply (dépôt public).
+
+## HM3a — squelette (B)
+Interdits confirmés : pas de push, pas de `git add .`, aucun code admin, clé publique seule, aucune écriture Supabase.
+Pile : Vite, React, TypeScript, Tailwind 4 (tokens dans `src/tokens.css`, seul fichier avec des hexadécimaux), Vitest, supabase-js.
+
+| mesure | attendu | mesuré | verdict |
+|---|---|---|---|
+| `npm run build` (tsc + vite) | sans erreur | sans erreur ni avertissement | OK |
+| page locale (Chromium, `scripts/hm3a/compteur.mjs`) | 227 morceaux actifs | « 227 morceaux actifs » | OK |
+Contrôle avant commit : `./scripts/controle_secrets.sh` (cherche, dans les fichiers suivis ou indexés, toute clé autre que la clé publique, tout jeton, tout motif de code admin) → « rien trouvé (13 fichiers) », code 0.
+Commit HM3a : voir `git log` (fichiers nommés, aucun push). Non prouvé : rendu visuel (à regarder sur version déployée).
