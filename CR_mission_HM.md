@@ -65,3 +65,28 @@ Deux défauts trouvés par le banc navigateur et corrigés avant commit : (1) le
 Contrôles avant commit : aucun hexadécimal hors `src/tokens.css` (hors le banc hm1 déjà committé, qui n'en contient pas), aucun emoji (recherche sur src, scripts, index.html, CR : rien), contrôle secrets ci-dessous.
 Non prouvé : lecture sur un vrai téléphone (iOS/Android) ; rendu visuel ; fin d'extrait réelle (évènement `ended` simulé dans le banc).
 Contrôle secrets : `./scripts/controle_secrets.sh` → « rien trouvé (25 fichiers) », code 0. Commit : HM3b, aucun push.
+
+## HM3c — mode admin (B)
+Interdits confirmés : pas de push, pas de `git add .`, le vrai code admin n'est ni lu, ni écrit, ni utilisé ; aucun appel d'écriture avec un code valide ; clé publique seule.
+Code : `adminLogic.ts` + `admin.tsx` (code, tableau, modifier, supprimer), `ajoutLogic.ts` + `ajout.tsx` (recherche libre, lien ou identifiant, écoute, année d'album corrigeable, « année à vérifier » cochée par défaut, refus sans extrait), `tableau.tsx` (modèle de tableau unique), `adminApi.ts` (fonctions Supabase, code retenu en localStorage, effacé par « Quitter le mode admin »). Tri par défaut : artiste A→Z ; sens visible (flèche et `aria-sort`) ; badge ambre « à vérifier ». Suppression avec confirmation.
+
+| mesure | attendu | mesuré | verdict |
+|---|---|---|---|
+| Vitest (5 fichiers) | tout vert | 79 tests verts | OK |
+| `npm run build` | sans erreur | sans erreur | OK |
+| banc `scripts/hm3c/refus.mjs`, faux code, côté base | `verifier_code` faux ; 3 écritures refusées « code invalide » | false ; 3 refus (400, « code invalide ») | OK |
+| même banc, dans la page | « Code incorrect. », code non retenu | « Code incorrect. », localStorage vide | OK |
+| banc jeu HM3b rejoué | 8/8 | 8/8 | OK |
+
+Mutations de contrôle :
+| jeu de tests | mutation | résultat |
+|---|---|---|
+| adminLogic.test.ts | sens descendant ignoré | 2 tests cassent |
+| adminLogic.test.ts | tri par défaut sur le titre | 1 test casse |
+| adminLogic.test.ts | borne 2100 exclue | 1 test casse |
+| ajoutLogic.test.ts | « à vérifier » décoché par défaut | 1 test casse |
+| ajoutLogic.test.ts | doublon non détecté | 1 test casse |
+
+Contrôles avant commit : aucun hexadécimal hors `src/tokens.css`, aucun emoji (recherche sur src, scripts, index.html, CR : rien).
+Non prouvé : tout ce qui demande le vrai code (affichage du tableau, tri au clic, modifier, ajouter, supprimer) : essai à la main par Luc ; rendu visuel PC et téléphone ; écoute des versions dans l'écran d'ajout.
+Contrôle secrets : `./scripts/controle_secrets.sh` → « rien trouvé (34 fichiers) », code 0. Commit : HM3c, aucun push.
