@@ -168,3 +168,33 @@ Geste local : branche renommée `master` → `main` (`git branch -m master main`
 Checklist charte §7 : [x] zéro emoji (README, workflow : aucun) ; [x] accents dans les textes affichés, aucun dans les identifiants (aucun code applicatif modifié) ; [x] aucun hex ajouté ; [x] aucune logique ajoutée ; [x] tests verts (aucune nouvelle logique, pas de nouvelle mutation) ; [x] aucun tableau ajouté ; [x] aucun code machine ajouté.
 Non prouvé : l'exécution réelle du workflow (hors de portée avant le push de Luc) ; la disponibilité des versions `@v4`/`@v5`/`@v3` des actions au moment du premier passage.
 Contrôle secrets avant le commit HM5b : `./scripts/controle_secrets.sh` → « rien trouvé (44 fichiers) », code 0.
+
+## HM5c — gestes C pour Luc (A)
+Rien de ce qui suit n'est lancé par Claude Code. Chaque geste est un arrêt ; la suite de la série reprend à ton retour.
+État lu juste avant : branche `main`, 6 commits avant celui-ci (`95def35`, `a7a7715`, `75290bd`, `127891f`, `7bc1f18`, `31ecd02`), puis le commit de ce CR : 7 au moment du push, arbre propre, remote `origin` = https://github.com/luctal/hitster-maison.git, auteur de tous les commits : `luctal`, adresse noreply (aucune adresse personnelle). `gh` 2.46.0 est installé sur PC-Luc ; l'assistant d'identifiants git global est celui de CodeCommit.
+
+| n° | geste (fait par Luc) | commande ou chemin | contrôle attendu |
+|---|---|---|---|
+| 1 | Créer le dépôt | github.com > New repository : nom `hitster-maison`, **Public**, ne cocher ni README, ni .gitignore, ni licence | page du dépôt vide, avec les instructions « push an existing repository » |
+| 2 | Authentifier git sur PC-Luc | `ssh pc-luc` puis `gh auth login -h github.com -p https -w` (choisir le navigateur ; le jeton reste dans la configuration de `gh`, jamais dans un fichier du dépôt) puis `gh auth setup-git` | `gh auth status` indique « Logged in to github.com » ; ne pas copier la sortie complète dans le CR |
+| 3 | Pousser | `cd ~/hitster-maison && git push -u origin main` | la branche `main` apparaît sur GitHub avec les 7 commits |
+| 4 | Activer Pages | https://github.com/luctal/hitster-maison/settings/pages > Source : « GitHub Actions » | la source affichée est « GitHub Actions » |
+| 5 | Vérifier le déploiement | onglet Actions : workflow « Mise en ligne sur GitHub Pages » ; s'il a échoué à `configure-pages` parce que Pages n'était pas encore activé au moment du push, cliquer « Re-run all jobs » (ou « Run workflow ») ; puis ouvrir https://luctal.github.io/hitster-maison/ sur PC et sur téléphone | 2 jobs verts (`construire`, `deployer`) ; la page affiche « Hitster maison » et « 227 morceaux actifs » (le nombre peut avoir changé depuis les essais de Luc) |
+
+Points d'attention (non prouvés, à lire avant de lancer) :
+- L'ordre de l'ordre de mission met le push (3) avant l'activation de Pages (4) : le premier passage du workflow peut donc échouer sur `configure-pages`. C'est attendu ; le relancer après le geste 4 suffit. Faire le geste 4 avant le 3 est aussi possible.
+- Dépôt public : tout fichier suivi devient lisible par tous ; `./scripts/controle_secrets.sh` a été joué avant chaque commit (dernier passage : 44 fichiers, rien trouvé).
+- Le jeton GitHub ne doit apparaître ni dans une commande consignée, ni dans le CR, ni dans un fichier.
+- À essayer ensuite sur la version en ligne (non prouvé jusqu'ici) : écoute dans le tableau admin avec le vrai code, écran d'ajout puis écoute du tableau (un seul son à la fois), lecture sur téléphone.
+
+Critères de fin de la mission HM5 :
+| critère | mesuré | verdict |
+|---|---|---|
+| Vitest vert, mutation mordante sur la nouvelle logique | 88 tests ; 3 mutations sur `ecouteLogic`, chacune casse 1 test | OK |
+| banc d'écoute : une seule lecture à la fois, arrêt fonctionnel | 11 contrôles OK sur la page d'essai sans code ; vraie page admin non prouvée (code requis) | OK, avec « non prouvé » explicite |
+| build sans erreur ni avertissement ; workflow valide | oui ; `yaml-lint` réussi | OK |
+| branche locale `main` | `main` | OK |
+| checklist charte §7 cochée | HM5a et HM5b | OK |
+| commits ciblés, contrôle secrets à chaque commit, aucun push | 2 commits (HM5a, HM5b) + le commit du CR HM5c ; contrôle secrets joué ; `git push` jamais lancé | OK |
+ARRÊT — raison 6 (critère de fin atteint) ; les gestes C 1 à 5 sont à Luc.
+Contrôle secrets avant le commit HM5c : `./scripts/controle_secrets.sh` → « rien trouvé (44 fichiers) », code 0.
