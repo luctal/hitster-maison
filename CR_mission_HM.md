@@ -151,3 +151,20 @@ Mutations de contrôle sur `ecouteLogic.test.ts` (source restaurée à chaque fo
 Checklist charte §7 : [x] zéro emoji (recherche : rien) ; [x] accents dans les textes affichés, aucun dans les identifiants (recherche : seuls des textes JSX) ; [x] aucun hex hors `src/tokens.css` ; [x] logique dans `ecouteLogic.ts` (le hook et le rendu ne font que relier) ; [x] tests verts, mutations mordantes ; [x] pas de cellule ni tableau vide muet (message d'écoute affiché, bouton jamais muet) ; [x] codes machine traduits (erreur réseau d'écoute → « Connexion impossible, réessaie. »).
 Non prouvé : le tableau dans la vraie page admin (code requis) ; l'écran d'ajout arrêtant ou remplaçant une écoute du tableau (même lecteur, non essayé en navigateur) ; la lecture sur vrai téléphone ; la fin d'extrait réelle d'une écoute de tableau.
 Contrôle secrets avant le commit HM5a : `./scripts/controle_secrets.sh` → « rien trouvé (43 fichiers) », code 0.
+
+## HM5b — workflow GitHub Pages (B)
+Interdits confirmés : pas de push, pas de `git add .`, aucun code admin, clé publique seule, aucune écriture Supabase.
+Geste local : branche renommée `master` → `main` (`git branch -m master main`). Ajouts : `.github/workflows/pages.yml` (déclencheurs : push vers `main` et `workflow_dispatch` ; job `construire` : checkout, Node 22, `npm ci`, `npm test`, `npm run build`, `configure-pages`, `upload-pages-artifact` sur `dist` ; job `deployer` : `deploy-pages` ; permissions `contents: read`, `pages: write`, `id-token: write`) et section « Mise en ligne » du `README.md`.
+
+| mesure | attendu | mesuré | verdict |
+|---|---|---|---|
+| `npx --yes yaml-lint .github/workflows/pages.yml` | syntaxe valide | « YAML Lint successful » | OK |
+| lecture du YAML (PyYAML) : déclencheurs, étapes, dépendance | push main + manuel ; npm ci, test, build, publication ; `deployer` après `construire` | conforme | OK |
+| `npm ci --dry-run` | accepté | accepté | OK |
+| `npx vitest run` | vert | 88 tests verts | OK |
+| `npm run build` | sans erreur ni avertissement | sans erreur ni avertissement | OK |
+| branche locale | `main` | `main` | OK |
+
+Checklist charte §7 : [x] zéro emoji (README, workflow : aucun) ; [x] accents dans les textes affichés, aucun dans les identifiants (aucun code applicatif modifié) ; [x] aucun hex ajouté ; [x] aucune logique ajoutée ; [x] tests verts (aucune nouvelle logique, pas de nouvelle mutation) ; [x] aucun tableau ajouté ; [x] aucun code machine ajouté.
+Non prouvé : l'exécution réelle du workflow (hors de portée avant le push de Luc) ; la disponibilité des versions `@v4`/`@v5`/`@v3` des actions au moment du premier passage.
+Contrôle secrets avant le commit HM5b : `./scripts/controle_secrets.sh` → « rien trouvé (44 fichiers) », code 0.

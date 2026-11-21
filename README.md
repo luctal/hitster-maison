@@ -28,3 +28,17 @@ npm run build     # tsc + build, sans erreur
 - `src/tokens.css` : seul fichier avec des couleurs hexadécimales (charte).
 - `scripts/` : bancs (mesures Deezer, parcours du jeu, refus avec un faux code, mutations de contrôle).
 - Le dépôt est public : seule la clé publique Supabase y figure ; le code admin n'y figure jamais.
+
+## Mise en ligne
+Adresse prévue : https://luctal.github.io/hitster-maison/ (dépôt public, GitHub Pages).
+
+Le workflow `.github/workflows/pages.yml` se lance à chaque push vers `main` et à la main (onglet Actions, « Run workflow ») : il fait `npm ci`, `npm test`, `npm run build`, puis publie `dist/`. Si les tests ou le build échouent, rien n'est publié.
+
+Premier déploiement, dans l'ordre :
+1. Créer sur github.com le dépôt `hitster-maison`, public, vide (sans README, sans .gitignore, sans licence).
+2. Authentifier git sur le poste pour GitHub (`gh auth login`) ; le jeton ne va jamais dans un fichier du dépôt.
+3. `git push -u origin main`.
+4. Sur GitHub : Settings > Pages > Source : « GitHub Actions ». Si le premier workflow a échoué faute de Pages activé, le relancer (onglet Actions).
+5. Ouvrir l'adresse ci-dessus sur PC et sur téléphone.
+
+Rien de secret dans le dépôt : seule la clé publique Supabase y figure ; le code admin n'y figure jamais. Contrôle avant chaque commit : `./scripts/controle_secrets.sh`.
