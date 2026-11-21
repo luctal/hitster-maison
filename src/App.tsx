@@ -1,30 +1,25 @@
 import { useEffect, useState } from 'react'
-import { supabase } from './supabase'
+import { chargerMorceaux } from './donnees'
+import { traduireErreur } from './erreursLogic'
+import { Jeu } from './jeu'
+import type { Morceau } from './types'
 
 export function App() {
-  const [nombre, setNombre] = useState<number | null>(null)
-  const [erreur, setErreur] = useState(false)
+  const [morceaux, setMorceaux] = useState<Morceau[] | null>(null)
+  const [erreur, setErreur] = useState<string | null>(null)
 
   useEffect(() => {
-    supabase
-      .from('morceaux')
-      .select('id', { count: 'exact', head: true })
-      .then(({ count, error }) => {
-        if (error || count === null) setErreur(true)
-        else setNombre(count)
-      })
+    chargerMorceaux().then(setMorceaux, (e) => setErreur(traduireErreur(e)))
   }, [])
 
   return (
-    <main className="mx-auto max-w-xl p-6">
-      <h1 className="font-titre text-3xl font-extrabold">Hitster maison</h1>
-      <p className="mt-4" data-testid="compteur">
-        {erreur
-          ? 'Connexion impossible, réessaie.'
-          : nombre === null
-            ? 'Chargement…'
-            : `${nombre} morceaux actifs`}
-      </p>
+    <main className="mx-auto max-w-xl p-4 sm:p-6">
+      <h1 className="mb-4 font-titre text-3xl font-extrabold">Hitster maison</h1>
+      {erreur && <p className="rounded-lg bg-bordeaux/10 p-3 text-bordeaux" role="alert">{erreur}</p>}
+      {!erreur && morceaux === null && <p>Chargement…</p>}
+      {morceaux && morceaux.length === 0 && <p>Aucun morceau actif : la liste est vide.</p>}
+      {morceaux && morceaux.length > 0 && <Jeu morceaux={morceaux} />}
+      {morceaux && <p className="mt-6 text-sm" data-testid="compteur">{morceaux.length} morceaux actifs</p>}
     </main>
   )
 }

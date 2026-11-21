@@ -42,3 +42,26 @@ Pile : Vite, React, TypeScript, Tailwind 4 (tokens dans `src/tokens.css`, seul f
 | page locale (Chromium, `scripts/hm3a/compteur.mjs`) | 227 morceaux actifs | « 227 morceaux actifs » | OK |
 Contrôle avant commit : `./scripts/controle_secrets.sh` (cherche, dans les fichiers suivis ou indexés, toute clé autre que la clé publique, tout jeton, tout motif de code admin) → « rien trouvé (13 fichiers) », code 0.
 Commit HM3a : voir `git log` (fichiers nommés, aucun push). Non prouvé : rendu visuel (à regarder sur version déployée).
+
+## HM3b — jeu complet (B)
+Interdits confirmés : pas de push, pas de `git add .`, aucun code admin, clé publique seule, aucune écriture Supabase.
+Code : `jeuLogic.ts` + `jeu.tsx`, `deezerLogic.ts` + `deezer.ts` (JSONP), `erreursLogic.ts`, `donnees.ts`, `types.ts`. L'URL d'extrait est relue par `/track/{deezer_id}` à chaque tirage (jamais stockée). Lecture débloquée dans le clic (petit son silencieux) pour le téléphone. Morceau sans extrait, illisible ou sans `deezer_id` : message « Pas d'extrait disponible pour ce morceau, on passe au suivant. » puis morceau suivant.
+
+| mesure | attendu | mesuré | verdict |
+|---|---|---|---|
+| Vitest (3 fichiers) | tout vert | 47 tests verts | OK |
+| `npm run build` | sans erreur | sans erreur | OK |
+| banc navigateur `scripts/hm3b/jeu.mjs` (390 px de large) | 8 contrôles OK | 8/8 OK : compteur 0 / 227, extrait joué après le clic, réponse cachée, « Voir la réponse », réponse à la fin de l'extrait, compteur 2 / 227, partie reprise après rechargement, nouvelle partie | OK |
+
+Mutations de contrôle (`scripts/mutation.sh`, source restaurée à chaque fois) :
+| jeu de tests | mutation | résultat |
+|---|---|---|
+| jeuLogic.test.ts | `tirerSuivant` : `>=` devient `>` | 1 test casse sur 16 |
+| jeuLogic.test.ts | `tirerSuivant` : le compteur n'avance plus (répétition) | 5 tests cassent |
+| erreursLogic.test.ts | motif « code invalide » altéré | 1 test casse sur 8 |
+| deezerLogic.test.ts | `readable === false` devient `=== true` | 3 tests cassent |
+
+Deux défauts trouvés par le banc navigateur et corrigés avant commit : (1) le son silencieux de déblocage déclenchait la fin d'extrait et affichait la réponse trop tôt (corrigé : fin d'extrait ignorée pour le son silencieux) ; (2) une attente du banc lisait le compteur avant la fin du tirage (banc corrigé).
+Contrôles avant commit : aucun hexadécimal hors `src/tokens.css` (hors le banc hm1 déjà committé, qui n'en contient pas), aucun emoji (recherche sur src, scripts, index.html, CR : rien), contrôle secrets ci-dessous.
+Non prouvé : lecture sur un vrai téléphone (iOS/Android) ; rendu visuel ; fin d'extrait réelle (évènement `ended` simulé dans le banc).
+Contrôle secrets : `./scripts/controle_secrets.sh` → « rien trouvé (25 fichiers) », code 0. Commit : HM3b, aucun push.
