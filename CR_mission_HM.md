@@ -302,3 +302,11 @@ Publier : cd ~/hitster-maison && git push
 - GARDÉS par année : 2025 = 8 (Loser, Choosin' Texas, Raindance, So Easy, Man I Need, Dracula, The Fate of Ophelia, Golden) ; 2026 = 23.
 - À vérifier (a_verifier=true) : Jamaican (Bam Bam) (Deezer 2026-03-09 mais ISRC code 25, peut être 2025) ; Great Expectation (seule fiche = Visitor Deluxe, réédition possible). Gardés dans tous les cas.
 - Limite : l'année vient de la release_date Deezer croisée avec l'ISRC ; les singles sortis hors Deezer plus tôt ne sont pas vus.
+
+## HM13b — lecture Deezer playlists et artistes (lecture seule)
+- Fichiers : scripts/hm13/lecture.csv (924 pistes), scripts/hm13/lecture.mjs. Aucune écriture en base.
+- Playlists (pistes gardées / sans preview) : 1163842311 50/3 ; 1913763402 80/13 ; 1743878062 49/6 ; 1251125011 50/9 ; 878989033 100/22 ; 751764391 60/6 ; 1977689462 79/12 ; 14917741483 100/17 ; 14914668463 99/17 ; 715215865 76/14 ; 11915740641 58/3 ; 13650203641 78/7.
+- Artistes (top 5 chacun, 45 pistes, toutes avec preview) : Miossec, The Auteurs, Teenage Fanclub, The Divine Comedy, FAUVE, Vampire Weekend, Albin de la Simone, Julien Clerc, Boris Vian.
+- Total 924 pistes, 129 sans preview ; 11 écartées (remix/live/karaoké) : 1743878062:1, 1977689462:1, 14914668463:1, 715215865:4, 11915740641:2, 13650203641:2.
+- Choix d'artiste : parmi les noms exacts, celui qui a le plus de fans (le premier résultat « Boris Vian » était un homonyme sans titres ; Fauve = FAUVE id 56895).
+- date_album = release_date de /track/<id> (peut être celle d'une compilation).
