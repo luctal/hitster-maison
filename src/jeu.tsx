@@ -31,14 +31,29 @@ export function Jeu({ morceaux, surChanger }: { morceaux: Morceau[]; surChanger:
   const [revele, setRevele] = useState(false)
   const [occupe, setOccupe] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const [joue, setJoue] = useState(false) // vrai tant qu'un extrait (pas le petit silence) est en lecture
   const audio = useRef<HTMLAudioElement | null>(null)
 
   useEffect(() => ecrire(partie), [partie])
+  // Quitter l'écran de jeu coupe le son.
+  useEffect(() => {
+    const a = audio.current
+    return () => a?.pause()
+  }, [])
+
+  function stop() {
+    const a = audio.current
+    if (!a) return
+    a.pause()
+    a.currentTime = 0
+    setJoue(false)
+  }
 
   async function tirer() {
     const a = audio.current
     if (!a || occupe) return
     // Geste de l'utilisateur : on débloque la lecture tout de suite, avant l'attente réseau.
+    a.pause()
     a.src = SILENCE
     void a.play().catch(() => undefined)
     setOccupe(true)
@@ -73,7 +88,15 @@ export function Jeu({ morceaux, surChanger }: { morceaux: Morceau[]; surChanger:
 
   return (
     <section className="space-y-4">
-      <audio ref={audio} onEnded={() => { if (!audio.current?.src.startsWith('data:')) setRevele(true) }} />
+      <audio
+        ref={audio}
+        onPlaying={() => setJoue(!audio.current?.src.startsWith('data:'))}
+        onPause={() => setJoue(false)}
+        onEnded={() => {
+          setJoue(false)
+          if (!audio.current?.src.startsWith('data:')) setRevele(true)
+        }}
+      />
       <p className="font-titre text-xl font-semibold" aria-live="polite">{compteur(partie)}</p>
       {message && <p className="rounded-lg bg-ambre/15 p-3 text-ambre" role="status">{message}</p>}
       {courant === null && !fini && (
@@ -97,6 +120,11 @@ export function Jeu({ morceaux, surChanger }: { morceaux: Morceau[]; surChanger:
         {!fini && (
           <button className={`${gros} bg-vert-sombre text-fond`} onClick={tirer} disabled={occupe}>
             {occupe ? 'Chargement…' : courant ? 'Suivant' : 'Tirer un morceau'}
+          </button>
+        )}
+        {joue && (
+          <button className={`${gros} bg-bordeaux text-fond`} onClick={stop}>
+            Stop
           </button>
         )}
         {courant && !revele && (

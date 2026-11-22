@@ -317,3 +317,10 @@ Publier : cd ~/hitster-maison && git push
 - Comptes (base réelle, lecture seule, contrôlés par un décompte PostgREST indépendant) : Tout/Tout 2 312 ; France + 80/90 = 204 ; UK/USA + 2000 à aujourd’hui = 507 ; Monde + Tout = 286.
 - Tests : 112 verts, tsc et build OK.
 - Non prouvé : test sur téléphone (npm run dev --host) non fait depuis ce poste ; rendu mobile non vu à l'écran.
+
+## HM14 — bouton stop du son
+- Fichier modifié : src/jeu.tsx (état `joue` piloté par les événements playing/pause/ended de l'<audio> ; bouton « Stop » bordeaux, même gabarit que les autres boutons ; `stop()` = pause + retour à 0, sans révéler la réponse).
+- Le petit son silencieux de déblocage (data:) ne fait pas apparaître Stop.
+- Arrêts : passage au suivant (pause explicite avant de changer de source), « Nouvelle partie » et « Changer la sélection » (pause déjà présente), et démontage de l'écran de jeu (nettoyage ajouté).
+- Vérifié : tsc OK, 112 tests verts, build OK.
+- Non prouvé : comportement audio réel dans un navigateur/téléphone (pas d'outil de test DOM dans le dépôt, pas de test écrit).
