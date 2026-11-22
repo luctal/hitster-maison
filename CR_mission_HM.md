@@ -334,3 +334,11 @@ Publier : cd ~/hitster-maison && git push
 - Résumé replié : « Tout — 2 312 morceaux ▾ », « France · 80, 90 — 204 morceaux ▾ ».
 - Vérifié : tsc OK, 119 tests verts, build OK.
 - Non prouvé : rendu et comportement dans un navigateur/téléphone (pas d'outil de test DOM).
+
+## HM17 — type « BO films et séries »
+- Fichiers : src/donnees.ts (bo au select, pagination gardée), src/types.ts (bo?: boolean), src/selectionLogic.ts (TYPES, types dans Selection, filtre, mémoire, résumé), src/bandeau.tsx (3e série « Type » : Tout / Chansons / BO films et séries), src/selectionLogic.test.ts (réécrit pour le nouvel axe), scripts/hm17/comptes.mjs (banc de comptes, lecture seule). src/jeu.tsx inchangé : le changement en cours de partie suit la règle HM16 (appliquerSelection) avec le nouveau filtre.
+- Filtre : (zone) ET (période) ET (type) ; Chansons = bo faux ou absent, BO = bo vrai ; toutes cochées = pas de filtre.
+- Résumé replié : les séries à « Tout » sont omises (« BO · 80 », « France · 80, 90 ») ; ce qui change le format HM16 « Toutes zones · … ».
+- Mémoire : une ancienne sélection sans clé types est relue avec le type Tout (testé).
+- Comptes (base réelle, lecture seule) : chargés 2 361 ; Tout 2 361 ; BO + Tout = 72 (attendu 72, décompte direct base 72) ; BO + Années 80 = 36 (décompte direct base 36 ; l'exemple « 26 » de la consigne n'était qu'illustratif) ; Chansons + Tout 2 289 ; France + BO 3.
+- Vérifié : tsc OK, 124 tests verts, build OK. Non prouvé : rendu dans un navigateur/téléphone.

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   PERIODES,
+  TYPES,
   ZONES,
   basculer,
   basculerTout,
@@ -23,6 +24,7 @@ function Case({ libelle, coche, surChange, desactive, fort }: { libelle: string;
 export function Bandeau({ selection: s, nombre, desactive, surChange }: { selection: Selection; nombre: number; desactive: boolean; surChange: (s: Selection) => void }) {
   const [ouvert, setOuvert] = useState(false)
   const idsPeriodes = PERIODES.map((p) => p.id)
+  const idsTypes = TYPES.map((t) => t.id)
   const titre = `${resume(s)} — ${libelleMorceaux(nombre)}`
 
   if (!ouvert) {
@@ -53,6 +55,13 @@ export function Bandeau({ selection: s, nombre, desactive, surChange }: { select
         <Case fort desactive={desactive} libelle="Tout" coche={toutCoche(s.periodes, idsPeriodes)} surChange={() => surChange({ ...s, periodes: basculerTout(s.periodes, idsPeriodes) })} />
         {PERIODES.map((p) => (
           <Case key={p.id} desactive={desactive} libelle={p.libelle} coche={s.periodes.includes(p.id)} surChange={() => surChange({ ...s, periodes: basculer(s.periodes, idsPeriodes, p.id) })} />
+        ))}
+      </fieldset>
+      <fieldset className="space-y-2">
+        <legend className="mb-2 font-titre text-xl font-semibold">Type</legend>
+        <Case fort desactive={desactive} libelle="Tout" coche={toutCoche(s.types, idsTypes)} surChange={() => surChange({ ...s, types: basculerTout(s.types, idsTypes) })} />
+        {TYPES.map((t) => (
+          <Case key={t.id} desactive={desactive} libelle={t.libelle} coche={s.types.includes(t.id)} surChange={() => surChange({ ...s, types: basculer(s.types, idsTypes, t.id) })} />
         ))}
       </fieldset>
       <p className="font-titre text-xl font-semibold" aria-live="polite" data-testid="compteur-selection">

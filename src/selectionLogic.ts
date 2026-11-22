@@ -16,17 +16,29 @@ export const PERIODES: readonly Periode[] = [
   { id: '2000', libelle: '2000 à aujourd’hui', contient: (a) => a >= 2000 },
 ]
 
+export interface TypeMorceau {
+  id: string
+  libelle: string
+  contient: (bo: boolean) => boolean
+}
+export const TYPES: readonly TypeMorceau[] = [
+  { id: 'chansons', libelle: 'Chansons', contient: (bo) => !bo },
+  { id: 'bo', libelle: 'BO films et séries', contient: (bo) => bo },
+]
+const IDS_TYPES = TYPES.map((t) => t.id)
+
 export interface Selection {
   zones: string[]
   periodes: string[]
+  types: string[]
 }
 
 export function selectionComplete(): Selection {
-  return { zones: [...ZONES], periodes: PERIODES.map((p) => p.id) }
+  return { zones: [...ZONES], periodes: PERIODES.map((p) => p.id), types: [...IDS_TYPES] }
 }
 
 export function selectionCompleteDe(s: Selection): boolean {
-  return toutCoche(s.zones, ZONES) && toutCoche(s.periodes, PERIODES.map((p) => p.id))
+  return toutCoche(s.zones, ZONES) && toutCoche(s.periodes, PERIODES.map((p) => p.id)) && toutCoche(s.types, IDS_TYPES)
 }
 
 export function toutCoche(coches: readonly string[], toutes: readonly string[]): boolean {
@@ -42,15 +54,19 @@ export function basculerTout(coches: readonly string[], toutes: readonly string[
   return toutCoche(coches, toutes) ? [] : [...toutes]
 }
 
-// (une des zones cochées) ET (une des périodes cochées). Toutes cochées = pas de filtre sur cet axe.
+// (une des zones cochées) ET (une des périodes cochées) ET (un des types cochés). Toutes cochées = pas de filtre sur cet axe.
+// Un morceau sans valeur bo est une chanson.
 export function filtrer(morceaux: readonly Morceau[], s: Selection): Morceau[] {
   const toutesZones = toutCoche(s.zones, ZONES)
   const toutesPeriodes = toutCoche(s.periodes, PERIODES.map((p) => p.id))
   const actives = PERIODES.filter((p) => s.periodes.includes(p.id))
+  const toutsTypes = toutCoche(s.types, IDS_TYPES)
+  const typesActifs = TYPES.filter((t) => s.types.includes(t.id))
   return morceaux.filter(
     (m) =>
       (toutesZones || (m.zone != null && s.zones.includes(m.zone))) &&
-      (toutesPeriodes || actives.some((p) => p.contient(m.annee))),
+      (toutesPeriodes || actives.some((p) => p.contient(m.annee))) &&
+      (toutsTypes || typesActifs.some((t) => t.contient(m.bo === true))),
   )
 }
 
@@ -63,6 +79,8 @@ export function restaurerSelection(brut: string | null): Selection {
     return {
       zones: ZONES.filter((z) => o.zones!.includes(z)),
       periodes: idsP.filter((p) => o.periodes!.includes(p)),
+      // ancienne sélection sans type (avant HM17) : type « Tout »
+      types: Array.isArray(o.types) ? IDS_TYPES.filter((t) => o.types!.includes(t)) : [...IDS_TYPES],
     }
   } catch {
     return selectionComplete()
@@ -73,15 +91,15 @@ export function serialiserSelection(s: Selection): string {
   return JSON.stringify(s)
 }
 
-// Résumé d'une ligne pour le bandeau replié, ex. « France · 80, 90 ».
+// Résumé d'une ligne pour le bandeau replié, ex. « France · 80, 90 » ou « BO · 80 » : les séries à « Tout » sont omises.
 const COURT: Record<string, string> = { avant1960: '<1960', '60': '60', '70': '70', '80': '80', '90': '90', '2000': '2000+' }
+const COURT_TYPE: Record<string, string> = { chansons: 'Chansons', bo: 'BO' }
 export function resume(s: Selection): string {
-  const toutZ = toutCoche(s.zones, ZONES)
-  const toutP = toutCoche(s.periodes, PERIODES.map((p) => p.id))
-  if (toutZ && toutP) return 'Tout'
-  const z = toutZ ? 'Toutes zones' : s.zones.length === 0 ? 'Aucune zone' : s.zones.join(', ')
-  const p = toutP ? 'toutes périodes' : s.periodes.length === 0 ? 'aucune période' : s.periodes.map((id) => COURT[id]).join(', ')
-  return `${z} · ${p}`
+  const parts: string[] = []
+  if (!toutCoche(s.zones, ZONES)) parts.push(s.zones.length === 0 ? 'Aucune zone' : s.zones.join(', '))
+  if (!toutCoche(s.types, IDS_TYPES)) parts.push(s.types.length === 0 ? 'Aucun type' : s.types.map((t) => COURT_TYPE[t]).join(', '))
+  if (!toutCoche(s.periodes, PERIODES.map((p) => p.id))) parts.push(s.periodes.length === 0 ? 'Aucune période' : s.periodes.map((id) => COURT[id]).join(', '))
+  return parts.length === 0 ? 'Tout' : parts.join(' · ')
 }
 
 export function libelleMorceaux(n: number): string {

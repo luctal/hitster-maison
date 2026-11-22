@@ -8,7 +8,7 @@ export async function chargerMorceaux(): Promise<Morceau[]> {
   for (let debut = 0; ; debut += TAILLE_PAQUET) {
     const { data, error } = await supabase
       .from('morceaux')
-      .select('id,titre,artiste,annee,categorie,zone,deezer_id,a_verifier')
+      .select('id,titre,artiste,annee,categorie,zone,bo,deezer_id,a_verifier')
       .order('id')
       .range(debut, debut + TAILLE_PAQUET - 1)
     if (error) throw new Error(error.message)
