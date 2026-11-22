@@ -142,8 +142,8 @@ export const toutDecocher = (_s: Selection): Selection => SELECTION_VIDE
 export const compte = (s: Selection): number => s.length
 export const estCoche = (s: Selection, id: number): boolean => s.includes(id)
 
-export function libelleAjout(n: number): string {
-  return `Ajouter la sélection (${n})`
+export function libelleAjout(n: number, reessai = false): string {
+  return `${reessai ? 'Réessayer' : 'Ajouter la sélection'} (${n})`
 }
 
 // ---- Tri en cours, gardé dans le navigateur (lien et cases cochées seulement) ----
@@ -196,8 +196,8 @@ export function pisteDepuisDeezer(p: PisteBrute): PisteTri | null {
 }
 
 // Réponse de /playlist/{id} : le nom, ou le message d'erreur à afficher.
-export function lireEnteteDeezer(r: { title?: string; error?: unknown } | null | undefined): { ok: true; nom: string } | { ok: false; message: string } {
-  if (!r || r.error || typeof r.title !== 'string') return { ok: false, message: MSG_PLAYLIST_INTROUVABLE }
+export function lireEnteteDeezer(r: { title?: string; error?: unknown; public?: boolean } | null | undefined): { ok: true; nom: string } | { ok: false; message: string } {
+  if (!r || r.error || r.public === false || typeof r.title !== 'string') return { ok: false, message: MSG_PLAYLIST_INTROUVABLE }
   return { ok: true, nom: r.title }
 }
 
@@ -214,3 +214,27 @@ export async function enParallele<T, R>(items: readonly T[], limite: number, f: 
   await Promise.all(Array.from({ length: Math.max(1, Math.min(limite, items.length)) }, ouvrier))
   return sortie
 }
+
+// Un titre dont l'année n'a pas pu être lue ne peut pas être ajouté (la base exige une année).
+export const selectionnable = (p: PisteTri): boolean => p.annee !== null
+
+// ---- Ajout de la sélection ----
+export interface ResultatAjout {
+  id: number
+  ok: boolean
+  message?: string
+}
+export interface BilanAjout {
+  ajoutes: number
+  echecs: { id: number; message: string }[]
+}
+
+export function bilanAjouts(r: readonly ResultatAjout[]): BilanAjout {
+  return {
+    ajoutes: r.filter((x) => x.ok).length,
+    echecs: r.filter((x) => !x.ok).map((x) => ({ id: x.id, message: x.message ?? '' })),
+  }
+}
+
+export const phraseAjoutes = (n: number): string => (n === 1 ? '1 ajouté' : `${n} ajoutés`)
+export const phraseProgression = (fait: number, total: number): string => `Ajout en cours : ${fait} sur ${total}`

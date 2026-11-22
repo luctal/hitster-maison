@@ -15,7 +15,9 @@ const lignes = p.locator('tbody tr')
 await lignes.nth(5).waitFor()
 const lectures = () => p.evaluate(() => [...window.__els].filter((a) => !a.paused && a.src.startsWith('http')).length)
 const attendreLecture = (n) => p.waitForFunction((n) => [...window.__els].filter((a) => !a.paused && a.src.startsWith('http') && a.currentTime > 0.3).length === n, n, { timeout: 15000 }).then(() => true, () => false)
-const rang = { 0: 'Wannabe', 1: 'Grey Skies', 4: 'Sans identifiant', 5: 'Identifiant inconnu' }
+const titres = (await lignes.locator('td:first-child').allTextContents()).map((t) => t.trim())
+const titre1 = titres.find((t) => !['Wannabe', 'Sans identifiant', 'Identifiant inconnu'].includes(t)) // un autre morceau de la base (HM20 : plus de titre figé)
+const rang = { 0: 'Wannabe', 1: titre1, 4: 'Sans identifiant', 5: 'Identifiant inconnu' }
 const bouton = (i) => lignes.filter({ hasText: rang[i] }).getByRole('button').first()
 
 await bouton(0).click()

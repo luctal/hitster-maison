@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   basculer, classer, cleMorceau, cocher, compte, decocher, enParallele, estCoche, idPlaylist, lireEnteteDeezer, lireTriSauve, normaliser,
-  phraseBilan, pisteDepuisDeezer, SELECTION_VIDE, serialiserTri, titrePropre, toutDecocher, trierNouveaux, anneeDepuisDate, type PisteTri,
+  phraseBilan, pisteDepuisDeezer, SELECTION_VIDE, serialiserTri, titrePropre, toutDecocher, trierNouveaux, anneeDepuisDate, bilanAjouts, libelleAjout, phraseAjoutes, phraseProgression, selectionnable, type PisteTri,
 } from './triLogic'
 
 const piste = (id: number, titre: string, artiste = 'A', extra: Partial<PisteTri> = {}): PisteTri => ({ id, titre, artiste, annee: null, albumId: null, lisible: true, extrait: true, ...extra })
@@ -157,6 +157,8 @@ describe('lecture Deezer', () => {
     expect(lireEnteteDeezer({ error: { code: 800 } })).toEqual({ ok: false, message: 'Playlist introuvable ou privée.' })
     expect(lireEnteteDeezer({})).toEqual({ ok: false, message: 'Playlist introuvable ou privée.' })
     expect(lireEnteteDeezer({ title: 'Ma liste', error: { code: 800 } })).toMatchObject({ ok: false })
+    expect(lireEnteteDeezer({ title: 'Privée', public: false })).toMatchObject({ ok: false })
+    expect(lireEnteteDeezer({ title: 'Publique', public: true })).toEqual({ ok: true, nom: 'Publique' })
     expect(lireEnteteDeezer(null)).toMatchObject({ ok: false })
   })
   it('anneeDepuisDate (reprise de deezerLogic)', () => expect(anneeDepuisDate('1996-07-08')).toBe(1996))
@@ -177,4 +179,32 @@ describe('enParallele', () => {
     expect(max).toBe(3)
   })
   it('liste vide', async () => expect(await enParallele([], 3, async (x: number) => x)).toEqual([]))
+})
+
+describe('ajout de la sélection', () => {
+  it('bilan : réussites comptées, échecs gardés avec leur message', () => {
+    expect(bilanAjouts([{ id: 1, ok: true }, { id: 2, ok: false, message: 'Code incorrect.' }, { id: 3, ok: true }, { id: 4, ok: false }, { id: 5, ok: true }])).toEqual({
+      ajoutes: 3,
+      echecs: [{ id: 2, message: 'Code incorrect.' }, { id: 4, message: '' }],
+    })
+    expect(bilanAjouts([])).toEqual({ ajoutes: 0, echecs: [] })
+  })
+  it('phrases', () => {
+    expect(phraseAjoutes(0)).toBe('0 ajoutés')
+    expect(phraseAjoutes(1)).toBe('1 ajouté')
+    expect(phraseAjoutes(3)).toBe('3 ajoutés')
+    expect(phraseProgression(2, 5)).toBe('Ajout en cours : 2 sur 5')
+  })
+  it('selectionnable : année connue seulement', () => {
+    expect(selectionnable(piste(1, 'a', 'b', { annee: 1999 }))).toBe(true)
+    expect(selectionnable(piste(1, 'a', 'b'))).toBe(false)
+  })
+})
+
+describe('libelleAjout', () => {
+  it('ajout et réessai', () => {
+    expect(libelleAjout(3)).toBe('Ajouter la sélection (3)')
+    expect(libelleAjout(0)).toBe('Ajouter la sélection (0)')
+    expect(libelleAjout(2, true)).toBe('Réessayer (2)')
+  })
 })

@@ -378,3 +378,68 @@ cd ~/hitster-maison && git push
 - Un commit (inclut le CR, HM18 compris, resté non committé jusque-là), aucun push.
 - Prochain geste (Luc) :
 cd ~/hitster-maison && git push
+
+## Mission HM20 — écran « Tri » d'une playlist Deezer
+
+ARRÊT — raison : question d'arbitrage non tranchée par l'ordre (catégorie impossible via `ajouter_morceau`). HM20a fait et committé ; HM20b non commencé.
+
+- Dépôt : main à jour avec HM19 (d297873). Commit HM20a : 5541d1c (src/triLogic.ts, src/triLogic.test.ts). Aucun push.
+- Mesuré sur la vraie playlist 14060876001 (API publique, lecture seule) : 150 titres, 17 sans extrait (readable=false et preview vide), 150 ids distincts. Attendu 150 / 17 : OK. La page `tracks` ne rend pas `next` sur la dernière page ; `limit=100` suffit à lire par `next`.
+- Vitest : 210 verts (10 fichiers), dont 73 pour triLogic. `npm run build` : sans erreur ni avertissement. `controle_secrets.sh` : rien trouvé.
+- Mutations mordantes (scripts/mutation.sh) : idPlaylist (3), titrePropre (2), normaliser (3), classer (5), trierNouveaux (2), phraseBilan, sélection (cocher, décocher, tout décocher, compte, départ vide), lireTriSauve (2), pisteDepuisDeezer (2), lireEnteteDeezer, enParallele (2). Toutes MORD. `anneeDepuisDate` est reprise de deezerLogic (réexport, pas de doublon de code) ; ses tests et mutations sont ceux de HM1/HM19.
+- Choix : `idPlaylist` rend l'id en chaîne (14060876001 reste sûr) ; doublons internes comptés à part, phrase d'en-tête complétée par « n doublons de la playlist écartés » seulement s'il y en a.
+
+| Contrôle | Attendu | Mesuré | Verdict |
+|---|---|---|---|
+| `ajouter_morceau` peut écrire la catégorie | paramètre de catégorie | aucun (p_code, p_titre, p_artiste, p_annee, p_deezer_id, p_a_verifier) ; colonne `categorie` existe en table | ÉCART |
+
+Q1. Le chat ajoute-t-il à `ajouter_morceau` un paramètre optionnel `p_categorie text default null` (geste C, schéma) ? a) oui, puis je fais HM20b complet [reco] ; b) non : HM20b sans champ Catégorie, morceaux ajoutés à catégorie nulle ; c) autre voie.
+Q2. En attendant : rester à l'arrêt [reco] ou construire l'écran avec le champ non branché ?
+
+Avis de l'arbitre (PL121), reçu après le premier dépôt, intégré :
+- Constat confirmé par le code du dépôt (aucune écriture de `categorie`), mais la définition SQL n'est pas prouvée : la fonction pourrait remplir `categorie` seule, ou une autre fonction ou surcharge pourrait exister hors dépôt. Le chat peut le vérifier en lecture.
+- Q1 a) : un paramètre ajouté par `CREATE OR REPLACE` crée une surcharge et l'ancienne signature reste. Il faut supprimer l'ancienne signature, garder les droits (grant) d'origine, recharger le cache de schéma PostgREST, puis contrôler par un appel en lecture. `default null` garde les appels existants valides.
+- Option d : le chat crée `modifier_categorie(p_id, p_categorie)` appelée après l'ajout. Moins invasif, mais deux appels, donc risque d'état à moitié fait. Reco a) maintenue.
+- Q1 b) : les morceaux seraient ajoutés sans catégorie et à reprendre plus tard.
+- Q2 : l'arbitre préfère construire l'écran avec le champ visible mais non envoyé, sans rien ajouter en base ; ma reco (rester à l'arrêt) est fidèle à l'ordre. À Luc de trancher.
+Q3. Si a) : qui teste l'ajout réel après la modification, le chat ou Luc ? (l'ordre dit : Luc.)
+Non prouvé : définition SQL de `ajouter_morceau` non lue (signature prise dans l'ordre et adminApi.ts) ; écran, banc navigateur et bancs existants rejoués : non faits.
+Prochain geste (Luc) : répondre Q1 / Q2 dans le chat.
+
+### REPRISE HM20 — 2026-11-22 12:25 UTC
+- Réponses HM20 collées par Luc dans la session (pas de fichier REPONSE_ S3, pas d'ETag) : Q1 a) fait par le chat le 22/11/2026, signature unique `ajouter_morceau(..., p_a_verifier boolean, p_categorie text default null)`, ancienne supprimée, droit anon conservé, cache rechargé ; Q2 sans objet, HM20b complet ; Q3 l'ajout réel est testé par Luc ; CR commité avec HM20b.
+
+### HM20b — écran « Tri » (B)
+- Fichiers : src/tri.tsx (nouveau, rendu seul), src/triLogic.ts (+ selectionnable, bilanAjouts, phraseAjoutes, phraseProgression, libelleAjout réessai, lireEnteteDeezer refuse `public: false`), src/triLogic.test.ts, src/deezer.ts (lirePlaylist : pagination par `next`, limit 100 ; anneesAlbums : 4 appels à la fois, attente et reprise sur quota Deezer code 4), src/adminApi.ts (`ajouterMorceau` : 7e paramètre `categorie` facultatif, `p_categorie` envoyé seulement s'il est fourni ; l'écran d'ajout est inchangé), src/admin.tsx (écran Tri inséré avant la liste, l'ajout lui est fourni : il ne voit jamais le code), scripts/hm20/ (banc.html, banc.tsx, tri.mjs).
+- Choix : l'ajout envoie le titre propre ; l'année manquante (album introuvable) rend la case inactive (« année introuvable ») ; catégorie envoyée = champ rogné (vide → la base met null) ; années lues seulement pour les titres nouveaux ; écoute = useEcoute / sonUnique de HM5a, l'URL d'extrait est relue à chaque écoute et jamais stockée ; clé localStorage `hm_tri_en_cours` (lien, cases, catégorie).
+- Mutations ajoutées, toutes MORD : lireEnteteDeezer (privée), bilanAjouts (2), phraseAjoutes, phraseProgression, selectionnable. Un test de bilan trop symétrique (2 réussites, 2 échecs) laissait passer une inversion : corrigé (3 / 1), mutation mordante.
+- Vitest : 214 verts (10 fichiers). Build : sans erreur ni avertissement (tsc inclus). `controle_secrets.sh` : rien trouvé (82 fichiers).
+
+Banc scripts/hm20/tri.mjs (vite 5199, playlist 14060876001 réelle, base réelle en lecture, ajout = bouchon) : 52 contrôles (26 par largeur), tous OK. Extrait :
+
+| Contrôle | Attendu | Mesuré (390 et 1100 px) | Verdict |
+|---|---|---|---|
+| titres lus, sans extrait | 150 ; 17 | 150 titres, 25 déjà dans le jeu, 17 sans extrait : il reste 108 | OK |
+| lignes affichées | = titres restants | 108 | OK |
+| rien coché au départ | 0 case, bouton inactif | 0 ; « Ajouter la sélection (0) » inactif | OK |
+| écouter ligne 1 puis ligne 2 | la première s'arrête, 1 lecture | Écouter / Arrêter, 1 lecture | OK |
+| 3 cochés, rechargement | sélection retrouvée | mêmes 3 titres, catégorie et nom relus | OK |
+| validation | bouchon reçoit exactement les 3, `p_a_verifier` true | 3 appels identiques, true, années entières, catégorie du champ | OK |
+| après validation | « 3 ajoutés », champ vide, clé absente | idem | OK |
+| échec partiel (1 titre en panne réseau) | « 2 ajoutés, 1 en échec. », 1 ligne cochée, Réessayer (1), message traduit | idem, « Connexion impossible, réessaie. » | OK |
+| réessai | écran vide | « 1 ajouté », clé absente | OK |
+| abandon (avec confirmation) | écran vide, aucun appel | idem | OK |
+| lien faux / playlist 1 | messages prévus | « Ce lien n'est pas une playlist Deezer. » / « Playlist introuvable ou privée. » | OK |
+| boutons, débordement | >= 44 px, pas de défilement horizontal | 48 px, case 28 px, OK | OK |
+
+Bancs existants rejoués : hm6a OK, hm19 OK, hm3b OK, hm3a OK, hm3c OK ; hm5a OK après adaptation (le banc supposait « Grey Skies » parmi les 4 premiers morceaux, plus vrai avec la base actuelle : titre pris dans la liste, aucun autre changement). hm6c (fenêtre d'ajout, hors liste de l'ordre) : TimeoutError sur `getByLabel('Titre et artiste')`, mesuré aussi sur d297873 (avant HM20) : échec antérieur, non causé par HM20, non investigué plus loin.
+
+Checklist charte §7 : [x] zéro emoji (recherche src, scripts/hm20, index.html : rien) ; [x] accents dans les textes affichés, aucun dans les identifiants (recherche) ; [x] aucun hex (recherche sur tri.tsx, triLogic.ts, deezer.ts, hm20 : rien ; couleurs par tokens) ; [x] logique dans triLogic.ts (tri.tsx relie et rend) ; [x] tests verts, mutations mordantes ; [x] pas de liste muette (« Aucun titre à trier dans cette playlist. », messages d'écoute) ; [x] codes machine traduits (`traduireErreur`, aucun « Failed to fetch » affiché, vérifié au banc).
+
+Non prouvé : ajout réel avec le vrai code (par Luc, Q3) : `p_categorie` envoyé à la vraie fonction, réactivation d'un morceau supprimé ; rendu sur un vrai téléphone ; lecture audio sur téléphone ; page en ligne après push (workflow Pages). Un faux positif possible : un id Deezer et un id de morceau identiques pour le propriétaire du son (négligeable).
+Aucune écriture Supabase, aucun appel à `ajouter_morceau` avec un vrai code, aucun push. Le code admin n'apparaît dans aucun fichier.
+
+Critères de fin atteints : Vitest vert et mutations mordantes ; build sans avertissement ; banc tri OK en 390 et 1100 px ; bancs existants OK (hors hm6c, échec antérieur) ; checklist cochée ; contrôle secrets ; 2 commits ciblés, aucun push.
+
+Prochain geste (Luc) :
+cd ~/hitster-maison && git push

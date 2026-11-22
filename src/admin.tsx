@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { codeRetenu, modifierMorceau, oublierCode, retenirCode, supprimerMorceau, verifierCode } from './adminApi'
+import { ajouterMorceau, codeRetenu, modifierMorceau, oublierCode, retenirCode, supprimerMorceau, verifierCode } from './adminApi'
 import { basculerTri, filtrerMorceaux, TRI_DEFAUT, trierMorceaux, validerSaisie, type Colonne, type Tri } from './adminLogic'
 import { Ajout } from './ajout'
 import { MSG_CODE_INCORRECT, traduireErreur } from './erreursLogic'
 import { estOuverte, FENETRE_AJOUT, FENETRE_FERMEE, ouvrirModification, ouvrirSuppression, type EtatFenetre } from './fenetreLogic'
 import { FenetresListe } from './fenetresListe'
 import { ListeMorceaux } from './liste'
+import { Tri as EcranTri } from './tri'
 import type { Morceau } from './types'
 
 interface Props {
@@ -148,6 +149,7 @@ function Gestion({ code, morceaux, surChange, surQuitter }: { code: string } & P
         <button type="button" className={`${bouton} bg-vert-sombre text-fond`} onClick={() => ouvrir(FENETRE_AJOUT)}>Ajouter un morceau</button>
       </div>
       <FenetresListe etat={fenetre} surEtat={setFenetre} surFermer={fermerFenetre} surEnregistrer={enregistrer} surConfirmer={supprimer} erreursChamps={erreursChamps} message={message} occupe={occupe} rendreAjout={() => <Ajout code={code} morceaux={morceaux} surFermer={fermerFenetre} surAjoute={() => { fermerFenetre(); surChange() }} />} />
+      <EcranTri morceaux={morceaux} surChange={surChange} ajouter={(titre, artiste, annee, deezerId, aVerifier, categorie) => ajouterMorceau(code, titre, artiste, annee, deezerId, aVerifier, categorie)} />
       <ListeMorceaux
         lignes={lignes}
         tri={tri}

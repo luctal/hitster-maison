@@ -12,8 +12,17 @@ export const verifierCode = (code: string) => appeler<boolean>('verifier_code', 
 export const modifierMorceau = (code: string, id: number, titre: string, artiste: string, annee: number) =>
   appeler<unknown>('modifier_morceau', { p_code: code, p_id: id, p_titre: titre, p_artiste: artiste, p_annee: annee })
 
-export const ajouterMorceau = (code: string, titre: string, artiste: string, annee: number, deezerId: number, aVerifier: boolean) =>
-  appeler<number>('ajouter_morceau', { p_code: code, p_titre: titre, p_artiste: artiste, p_annee: annee, p_deezer_id: deezerId, p_a_verifier: aVerifier })
+// p_categorie n'est envoyé que s'il est fourni : l'écran d'ajout, qui n'en donne pas, appelle la fonction comme avant.
+export const ajouterMorceau = (code: string, titre: string, artiste: string, annee: number, deezerId: number, aVerifier: boolean, categorie?: string) =>
+  appeler<number>('ajouter_morceau', {
+    p_code: code,
+    p_titre: titre,
+    p_artiste: artiste,
+    p_annee: annee,
+    p_deezer_id: deezerId,
+    p_a_verifier: aVerifier,
+    ...(categorie === undefined ? {} : { p_categorie: categorie }),
+  })
 
 export const supprimerMorceau = (code: string, id: number) => appeler<unknown>('supprimer_morceau', { p_code: code, p_id: id })
 
