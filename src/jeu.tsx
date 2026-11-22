@@ -23,7 +23,7 @@ function ecrire(p: Partie) {
   }
 }
 
-export function Jeu({ morceaux }: { morceaux: Morceau[] }) {
+export function Jeu({ morceaux, surChanger }: { morceaux: Morceau[]; surChanger: () => void }) {
   const parId = useMemo(() => new Map(morceaux.map((m) => [m.id, m])), [morceaux])
   const ids = useMemo(() => morceaux.map((m) => m.id), [morceaux])
   const [partie, setPartie] = useState<Partie>(() => restaurerPartie(lire(), ids) ?? nouvellePartie(ids))
@@ -106,6 +106,9 @@ export function Jeu({ morceaux }: { morceaux: Morceau[] }) {
         )}
         <button className={`${gros} bg-gris text-vert-sombre`} onClick={nouvelle}>
           Nouvelle partie
+        </button>
+        <button className={`${gros} bg-mist text-vert-sombre`} onClick={() => { audio.current?.pause(); surChanger() }}>
+          Changer la sélection
         </button>
       </div>
     </section>

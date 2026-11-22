@@ -310,3 +310,10 @@ Publier : cd ~/hitster-maison && git push
 - Total 924 pistes, 129 sans preview ; 11 écartées (remix/live/karaoké) : 1743878062:1, 1977689462:1, 14914668463:1, 715215865:4, 11915740641:2, 13650203641:2.
 - Choix d'artiste : parmi les noms exacts, celui qui a le plus de fans (le premier résultat « Boris Vian » était un homonyme sans titres ; Fauve = FAUVE id 56895).
 - date_album = release_date de /track/<id> (peut être celle d'une compilation).
+
+## HM15 — écran de sélection zones et périodes
+- Fichiers : src/donnees.ts (zone au select, pagination gardée), src/types.ts (zone optionnelle), src/selectionLogic.ts + selectionLogic.test.ts (nouveaux), src/selection.tsx (écran), src/App.tsx (écran avant la partie), src/jeu.tsx (bouton « Changer la sélection »), scripts/hm15/comptes.mjs (banc de comptes, lecture seule).
+- Règle : (une des zones cochées) ET (une des périodes cochées) ; « Tout » dérivé (coché quand toutes les cases le sont) ; Jouer grisé si 0 ; choix mémorisé dans localStorage (try/catch) sous hm_selection ; la partie ne tire que dans la liste filtrée.
+- Comptes (base réelle, lecture seule, contrôlés par un décompte PostgREST indépendant) : Tout/Tout 2 312 ; France + 80/90 = 204 ; UK/USA + 2000 à aujourd’hui = 507 ; Monde + Tout = 286.
+- Tests : 112 verts, tsc et build OK.
+- Non prouvé : test sur téléphone (npm run dev --host) non fait depuis ce poste ; rendu mobile non vu à l'écran.

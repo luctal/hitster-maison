@@ -3,12 +3,14 @@ import { Admin } from './admin'
 import { chargerMorceaux } from './donnees'
 import { traduireErreur } from './erreursLogic'
 import { Jeu } from './jeu'
+import { Selection_ } from './selection'
 import type { Morceau } from './types'
 
 export function App() {
   const [morceaux, setMorceaux] = useState<Morceau[] | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [vue, setVue] = useState<'jeu' | 'admin'>('jeu')
+  const [pioche, setPioche] = useState<Morceau[] | null>(null) // morceaux de la partie en cours ; null = écran de sélection
 
   const recharger = useCallback(() => {
     chargerMorceaux().then(
@@ -39,7 +41,7 @@ export function App() {
       </header>
       {erreur && <p className="rounded-lg bg-bordeaux/10 p-3 text-bordeaux" role="alert">{erreur}</p>}
       {!erreur && morceaux === null && <p>Chargement…</p>}
-      {morceaux && vue === 'jeu' && (morceaux.length === 0 ? <p>Aucun morceau actif : la liste est vide.</p> : <div className="mx-auto max-w-xl"><Jeu morceaux={morceaux} /></div>)}
+      {morceaux && vue === 'jeu' && (morceaux.length === 0 ? <p>Aucun morceau actif : la liste est vide.</p> : <div className="mx-auto max-w-xl">{pioche ? <Jeu morceaux={pioche} surChanger={() => setPioche(null)} /> : <Selection_ morceaux={morceaux} surJouer={setPioche} />}</div>)}
       {morceaux && vue === 'admin' && <Admin morceaux={morceaux} surChange={recharger} surQuitter={() => setVue('jeu')} />}
       {morceaux && <p className="mt-6 text-sm" data-testid="compteur">{morceaux.length} morceaux actifs</p>}
     </main>
