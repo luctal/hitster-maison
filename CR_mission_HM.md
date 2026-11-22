@@ -324,3 +324,13 @@ Publier : cd ~/hitster-maison && git push
 - Arrêts : passage au suivant (pause explicite avant de changer de source), « Nouvelle partie » et « Changer la sélection » (pause déjà présente), et démontage de l'écran de jeu (nettoyage ajouté).
 - Vérifié : tsc OK, 112 tests verts, build OK.
 - Non prouvé : comportement audio réel dans un navigateur/téléphone (pas d'outil de test DOM dans le dépôt, pas de test écrit).
+
+## HM16 — sélection en menu déroulant pendant la partie
+- Fichiers : src/bandeau.tsx (nouveau, remplace src/selection.tsx supprimé), src/jeu.tsx, src/App.tsx (écran séparé et bouton « Changer la sélection » retirés), src/jeuLogic.ts (appliquerSelection, restants ; restaurerPartie accepte une partie portant un sous-ensemble des morceaux), src/selectionLogic.ts (resume, libelleMorceaux, selectionCompleteDe), tests jeuLogic.test.ts et selectionLogic.test.ts.
+- Point 3 : à chaque changement de case, `appliquerSelection` garde en tête les morceaux déjà tirés (donc jamais retirés, même s'ils sortent de la sélection), puis ajoute les morceaux filtrés non tirés, remélangés. Compteur = tirés / (tirés + restants). Le morceau en cours (lecture, réponse) n'est pas touché ; les cases sont figées pendant le chargement d'un morceau (évite qu'un tirage en cours écrase le changement).
+- 0 restant : message clair (« Plus aucun morceau à tirer avec cette sélection… », ou « Partie terminée » si la sélection est complète), « Suivant » grisé, partie conservée ; réélargir la reprend (testé).
+- Reprise : hm_partie et hm_selection sont écrites à chaque changement ; au rechargement la partie est reprise (tirés conservés) et sa pioche alignée sur la sélection mémorisée (aussi après un passage par l'admin).
+- « Nouvelle partie » repart de zéro avec la sélection affichée.
+- Résumé replié : « Tout — 2 312 morceaux ▾ », « France · 80, 90 — 204 morceaux ▾ ».
+- Vérifié : tsc OK, 119 tests verts, build OK.
+- Non prouvé : rendu et comportement dans un navigateur/téléphone (pas d'outil de test DOM).

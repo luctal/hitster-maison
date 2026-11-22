@@ -25,6 +25,10 @@ export function selectionComplete(): Selection {
   return { zones: [...ZONES], periodes: PERIODES.map((p) => p.id) }
 }
 
+export function selectionCompleteDe(s: Selection): boolean {
+  return toutCoche(s.zones, ZONES) && toutCoche(s.periodes, PERIODES.map((p) => p.id))
+}
+
 export function toutCoche(coches: readonly string[], toutes: readonly string[]): boolean {
   return toutes.every((t) => coches.includes(t))
 }
@@ -67,4 +71,19 @@ export function restaurerSelection(brut: string | null): Selection {
 
 export function serialiserSelection(s: Selection): string {
   return JSON.stringify(s)
+}
+
+// Résumé d'une ligne pour le bandeau replié, ex. « France · 80, 90 ».
+const COURT: Record<string, string> = { avant1960: '<1960', '60': '60', '70': '70', '80': '80', '90': '90', '2000': '2000+' }
+export function resume(s: Selection): string {
+  const toutZ = toutCoche(s.zones, ZONES)
+  const toutP = toutCoche(s.periodes, PERIODES.map((p) => p.id))
+  if (toutZ && toutP) return 'Tout'
+  const z = toutZ ? 'Toutes zones' : s.zones.length === 0 ? 'Aucune zone' : s.zones.join(', ')
+  const p = toutP ? 'toutes périodes' : s.periodes.length === 0 ? 'aucune période' : s.periodes.map((id) => COURT[id]).join(', ')
+  return `${z} · ${p}`
+}
+
+export function libelleMorceaux(n: number): string {
+  return `${n.toLocaleString('fr-FR')} morceau${n > 1 ? 'x' : ''}`
 }

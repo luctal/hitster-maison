@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { compteur, melanger, nouvellePartie, partieTerminee, restaurerPartie, serialiserPartie, tirerJouable, tirerSuivant } from './jeuLogic'
+import { appliquerSelection, compteur, restants, melanger, nouvellePartie, partieTerminee, restaurerPartie, serialiserPartie, tirerJouable, tirerSuivant } from './jeuLogic'
 import type { Morceau } from './types'
 
 const alea = (() => {
@@ -55,12 +55,15 @@ describe('restaurerPartie', () => {
     const p = { ordre: [3, 1, 2], tires: 1 }
     expect(restaurerPartie(serialiserPartie(p), ids)).toEqual(p)
   })
+  it('reprend une partie qui ne porte qu’une partie des morceaux (sélection restreinte)', () => {
+    const p = { ordre: [3, 1], tires: 1 }
+    expect(restaurerPartie(serialiserPartie(p), ids)).toEqual(p)
+  })
   it.each([
     ['null', null],
     ['json cassé', '{'],
     ['doublon', JSON.stringify({ ordre: [1, 1, 2], tires: 0 })],
     ['identifiant inconnu', JSON.stringify({ ordre: [1, 2, 9], tires: 0 })],
-    ['longueur différente', JSON.stringify({ ordre: [1, 2], tires: 0 })],
     ['tires hors bornes', JSON.stringify({ ordre: [1, 2, 3], tires: 4 })],
   ])('refuse : %s', (_n, brut) => {
     expect(restaurerPartie(brut, ids)).toBeNull()
@@ -97,5 +100,42 @@ describe('tirerJouable', () => {
   it('remonte une erreur réseau sans consommer la partie', async () => {
     await expect(tirerJouable(partie, parId, async () => { throw new Error('timeout') })).rejects.toThrow('timeout')
     expect(partie.tires).toBe(0)
+  })
+})
+
+describe('appliquerSelection (changement en cours de partie)', () => {
+  const partie = { ordre: [5, 4, 3, 2, 1], tires: 2 } // 5 et 4 déjà tirés
+
+  it('garde les tirés en tête, sans répétition, et remélange le reste', () => {
+    const p = appliquerSelection(partie, [1, 2, 3, 4, 5, 6, 7], alea)
+    expect(p.ordre.slice(0, 2)).toEqual([5, 4])
+    expect(p.tires).toBe(2)
+    expect(new Set(p.ordre).size).toBe(p.ordre.length)
+    expect([...p.ordre.slice(2)].sort()).toEqual([1, 2, 3, 6, 7])
+  })
+  it('compteur = tirés / (tirés + restants), un tiré hors sélection compte quand même', () => {
+    const p = appliquerSelection(partie, [1, 2, 9], alea) // 4 et 5 ne sont pas dans la sélection
+    expect(compteur(p)).toBe('2 / 5')
+    expect(restants(p)).toBe(3)
+    expect(p.ordre.slice(2).includes(4)).toBe(false)
+  })
+  it('jamais de morceau tiré dans la pioche, même si la sélection le contient', () => {
+    const p = appliquerSelection(partie, [4, 5], alea)
+    expect(p.ordre).toEqual([5, 4])
+    expect(restants(p)).toBe(0)
+  })
+  it('0 restant : la partie n’est pas perdue, et ré-élargir la reprend', () => {
+    const vide = appliquerSelection(partie, [], alea)
+    expect(vide).toEqual({ ordre: [5, 4], tires: 2 })
+    expect(partieTerminee(vide)).toBe(true)
+    const large = appliquerSelection(vide, [1, 2, 3, 4, 5], alea)
+    expect(compteur(large)).toBe('2 / 5')
+    expect(partieTerminee(large)).toBe(false)
+  })
+  it('ne modifie pas la partie d’origine ; une partie neuve prend toute la sélection', () => {
+    const copie = JSON.stringify(partie)
+    appliquerSelection(partie, [1, 2], alea)
+    expect(JSON.stringify(partie)).toBe(copie)
+    expect(compteur(appliquerSelection({ ordre: [], tires: 0 }, [1, 2, 3], alea))).toBe('0 / 3')
   })
 })

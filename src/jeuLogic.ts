@@ -33,19 +33,32 @@ export function partieTerminee(p: Partie): boolean {
   return p.tires >= p.ordre.length
 }
 
-// Une partie gardée dans le navigateur n'est reprise que si elle porte exactement les morceaux actifs.
+// Une partie gardée dans le navigateur est reprise si tous ses morceaux existent encore (elle peut en porter
+// moins que la base : la sélection a pu la restreindre) et si l'ordre est cohérent.
 export function restaurerPartie(brut: string | null, ids: readonly number[]): Partie | null {
   if (!brut) return null
   try {
     const o = JSON.parse(brut) as Partie
     if (!Array.isArray(o.ordre) || !Number.isInteger(o.tires) || o.tires < 0 || o.tires > o.ordre.length) return null
-    if (o.ordre.length !== ids.length) return null
     const attendus = new Set(ids)
     if (new Set(o.ordre).size !== o.ordre.length || !o.ordre.every((i) => attendus.has(i))) return null
     return { ordre: o.ordre, tires: o.tires }
   } catch {
     return null
   }
+}
+
+// Changement de sélection en cours de partie : les morceaux déjà tirés restent en tête (donc exclus),
+// la pioche restante = morceaux de la sélection non encore tirés, remélangés.
+export function appliquerSelection(p: Partie, idsSelection: readonly number[], alea: () => number = Math.random): Partie {
+  const tires = p.ordre.slice(0, p.tires)
+  const dejaTires = new Set(tires)
+  const restants = melanger(idsSelection.filter((id) => !dejaTires.has(id)), alea)
+  return { ordre: [...tires, ...restants], tires: p.tires }
+}
+
+export function restants(p: Partie): number {
+  return p.ordre.length - p.tires
 }
 
 export function serialiserPartie(p: Partie): string {

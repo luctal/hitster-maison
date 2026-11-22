@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Morceau } from './types'
-import { PERIODES, ZONES, basculer, basculerTout, filtrer, restaurerSelection, selectionComplete, serialiserSelection, toutCoche } from './selectionLogic'
+import { libelleMorceaux, resume, PERIODES, ZONES, basculer, basculerTout, filtrer, restaurerSelection, selectionComplete, serialiserSelection, toutCoche } from './selectionLogic'
 
 const m = (id: number, annee: number, zone: string | null): Morceau => ({ id, titre: `t${id}`, artiste: 'a', annee, categorie: null, zone, deezer_id: id, a_verifier: false })
 const base = [m(1, 1955, 'France'), m(2, 1965, 'UK/USA'), m(3, 1999, 'Monde'), m(4, 2000, 'France'), m(5, 2025, 'UK/USA'), m(6, 1985, null)]
@@ -46,4 +46,19 @@ describe('mémoire', () => {
     expect(restaurerSelection('{"zones":1}')).toEqual(selectionComplete())
   })
   it('ignore les valeurs inconnues', () => expect(restaurerSelection('{"zones":["France","X"],"periodes":["80","zz"]}')).toEqual({ zones: ['France'], periodes: ['80'] }))
+})
+
+describe('résumé', () => {
+  it('Tout, zones seules, périodes seules, mélange, vide', () => {
+    expect(resume(selectionComplete())).toBe('Tout')
+    expect(resume({ zones: ['France'], periodes: ['80', '90'] })).toBe('France · 80, 90')
+    expect(resume({ zones: [...ZONES], periodes: ['avant1960', '2000'] })).toBe('Toutes zones · <1960, 2000+')
+    expect(resume({ zones: ['France', 'Monde'], periodes: PERIODES.map((p) => p.id) })).toBe('France, Monde · toutes périodes')
+    expect(resume({ zones: [], periodes: [] })).toBe('Aucune zone · aucune période')
+  })
+  it('libellé du nombre', () => {
+    expect(libelleMorceaux(1)).toBe('1 morceau')
+    expect(libelleMorceaux(204)).toBe('204 morceaux')
+    expect(libelleMorceaux(2312).replace(/\s/g, ' ')).toBe('2 312 morceaux')
+  })
 })
