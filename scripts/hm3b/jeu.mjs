@@ -18,7 +18,7 @@ noter('extrait joué après le clic', 'lecture > 1 s sur URL Deezer', joue ? 'ou
 noter('réponse cachée pendant l’extrait', '0 bloc réponse', String(await p.getByTestId('reponse').count()), (await p.getByTestId('reponse').count()) === 0)
 await p.getByRole('button', { name: 'Voir la réponse' }).click()
 const rep = (await p.getByTestId('reponse').textContent()) ?? ''
-noter('« Voir la réponse »', 'titre, artiste, année', rep, /\d{4}$/.test(rep))
+noter('« Voir la réponse »', 'titre, artiste, année', rep, /\d{4}(Écouter sur Deezer)?$/.test(rep))
 // fin d'extrait : on force l'évènement ended
 await p.getByRole('button', { name: 'Suivant' }).click()
 await p.getByText(`2 / ${N}`).waitFor({ timeout: 15000 })

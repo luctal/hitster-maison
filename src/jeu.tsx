@@ -4,6 +4,7 @@ import { appliquerSelection, compteur, nouvellePartie, partieTerminee, restaurer
 import { Bandeau } from './bandeau'
 import { filtrer, restaurerSelection, selectionCompleteDe, serialiserSelection, type Selection } from './selectionLogic'
 import { lirePiste } from './deezer'
+import { lienDeezer } from './deezerLogic'
 import { MSG_PAS_EXTRAIT, traduireErreur } from './erreursLogic'
 
 const CLE_PARTIE = 'hm_partie'
@@ -149,6 +150,18 @@ export function Jeu({ morceaux }: { morceaux: Morceau[] }) {
               <p className="font-titre text-2xl font-extrabold">{courant.titre}</p>
               <p className="text-lg">{courant.artiste}</p>
               <p className="text-lg">{courant.annee}</p>
+              {lienDeezer(courant.deezer_id) && (
+                <a
+                  href={lienDeezer(courant.deezer_id)!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="lien-deezer"
+                  className={`${gros} mt-3 inline-flex items-center justify-center bg-bleu text-fond`}
+                  onClick={stop}
+                >
+                  Écouter sur Deezer
+                </a>
+              )}
             </div>
           ) : (
             <p>Écoute, puis trouve le titre, l'artiste et l'année.</p>

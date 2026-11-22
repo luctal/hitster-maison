@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analyserPiste, anneeDepuisDate, extraireIdDeezer } from './deezerLogic'
+import { analyserPiste, anneeDepuisDate, extraireIdDeezer, lienDeezer } from './deezerLogic'
 
 describe('analyserPiste', () => {
   it('ok avec preview', () => expect(analyserPiste({ id: 1, readable: true, preview: 'u' })).toEqual({ ok: true, preview: 'u' }))
@@ -32,4 +32,11 @@ describe('extraireIdDeezer', () => {
     ['http://www.deezer.com/fr/track/99/', 99],
   ])('lien : %s', (l, id) => expect(extraireIdDeezer(l)).toBe(id))
   it.each(['', 'abc', 'https://www.deezer.com/fr/album/123', 'https://exemple.com/track/123', '12a', '-5'])('refuse : %s', (s) => expect(extraireIdDeezer(s)).toBeNull())
+})
+
+describe('lienDeezer', () => {
+  it('identifiant normal', () => expect(lienDeezer(3135556)).toBe('https://www.deezer.com/track/3135556'))
+  it('grand identifiant (> 2^31)', () => expect(lienDeezer(4343840832)).toBe('https://www.deezer.com/track/4343840832'))
+  it('identifiant en chaîne de chiffres', () => expect(lienDeezer('123')).toBe('https://www.deezer.com/track/123'))
+  it.each([[null], [undefined], [0], [''], ['  '], ['abc'], [-5], [1.5], [NaN], [Infinity]])('invalide ou absent : %s', (v) => expect(lienDeezer(v as never)).toBeNull())
 })

@@ -34,3 +34,10 @@ export function extraireIdDeezer(saisie: string): number | null {
   const m = /^https?:\/\/(?:[a-z0-9-]+\.)?deezer\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?track\/(\d+)(?:[/?#].*)?$/i.exec(s)
   return m ? Number(m[1]) : null
 }
+
+// Lien d'écoute complète sur Deezer (ouvre l'appli sur téléphone). null si l'identifiant est absent ou invalide.
+export function lienDeezer(deezerId: number | string | null | undefined): string | null {
+  const n = typeof deezerId === 'string' ? (/^\d+$/.test(deezerId.trim()) ? Number(deezerId.trim()) : NaN) : deezerId
+  if (n === null || n === undefined || !Number.isSafeInteger(n) || n <= 0) return null
+  return `https://www.deezer.com/track/${n}`
+}

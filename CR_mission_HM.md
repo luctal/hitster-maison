@@ -342,3 +342,39 @@ Publier : cd ~/hitster-maison && git push
 - Mémoire : une ancienne sélection sans clé types est relue avec le type Tout (testé).
 - Comptes (base réelle, lecture seule) : chargés 2 361 ; Tout 2 361 ; BO + Tout = 72 (attendu 72, décompte direct base 72) ; BO + Années 80 = 36 (décompte direct base 36 ; l'exemple « 26 » de la consigne n'était qu'illustratif) ; Chansons + Tout 2 289 ; France + BO 3.
 - Vérifié : tsc OK, 124 tests verts, build OK. Non prouvé : rendu dans un navigateur/téléphone.
+
+## Mission HM18 — numéros Deezer rap / hip hop et chanson française
+- Ordre lu : s3://e1c-bridges/bridges/HM18/OUVERTURE_HM18.md, ETag 5e186954, LastModified 2026-11-22T01:05:29Z.
+- Livré : scripts/hm18/rap.csv (105 lignes, en-tête de l'ordre), chercher.mjs (relançable : `node scripts/hm18/chercher.mjs`), titres.txt (entrée : listes A 44 + B 41 + C 20), choix_manuels.txt (7 choix faits à la main), absents.txt (6 motifs d'absence). Lecture seule : API publique Deezer, aucune écriture Supabase, aucune modification de l'appli, aucun push. controle_secrets.sh : rien trouvé.
+- Résultat : 99 deezer_id trouvés sur 105.
+- Manquants (6, ligne gardée, deezer_id vide, motif en note) :
+  - Les Princes de la ville ; Jackpotes 2000 ; Ouvert la nuit ; Hold-Up (113) : aucune fiche de 113 (Jackpotes 2000 et Hold Up n'existent que chez d'autres artistes) ;
+  - Top Billin' (Audio Two) : seules versions a cappella et instrumentale ;
+  - Putain vous m'aurez plus (Saez) : seule version = live (album Varsovie, L'Alhambra).
+- Choix manuels (filtre trop strict, verdict relu) : Sacrifice de poulet (fiche « poulets », remasterisée, compilation) ; J'pète les plombs (version Urban Peace) ; Roxanne, Roxanne (Utfo) ; Freaky Tales (Too Short) ; P.S.K. ; Ain't No Half-Steppin' (album « Long Live The Kane » écarté à tort) ; If I Ruled the World (« (Imagine That) (feat. Lauryn Hill) », It Was Written).
+- Correction en cours de route : le contrôle d'artiste validait « Queen Yonasda » pour Nas (sous-chaîne) ; corrigé en mots entiers.
+- À relire par le chat : plusieurs choix viennent d'une compilation faute d'album d'origine sur Deezer (colonne album_deezer, note « type album ») ; Flava in Ya Ear : fiche « (2016 Remaster) » avec feat. (la version Remix demandée).
+- Le CR n'est pas dans le commit (commit ciblé sur scripts/hm18/, comme demandé).
+- Prochain geste (Luc) :
+cd ~/hitster-maison && git push
+
+## Mission HM19 — bouton « Écouter sur Deezer » après la réponse
+- Ordre lu : s3://e1c-bridges/bridges/HM19/OUVERTURE_HM19.md, ETag 24220533, LastModified 2026-11-22T01:18:41Z.
+- Fichiers : src/deezerLogic.ts (lienDeezer : renvoie https://www.deezer.com/track/<id>, null si absent ou invalide), src/deezerLogic.test.ts (+13 cas : id normal, > 2^31, chaîne de chiffres, null, undefined, 0, chaîne vide ou blanche, texte, négatif, décimal, NaN, Infinity), src/jeu.tsx (lien « Écouter sur Deezer » dans le bloc réponse, visible seulement après révélation ; target _blank, rel noopener noreferrer, data-testid lien-deezer ; fond bleu/texte fond comme les gros boutons ; au clic, stop() coupe l'extrait), scripts/hm19/lien.mjs (nouveau banc).
+- Bancs existants adaptés (hors périmètre fonctionnel) : scripts/hm3b/jeu.mjs (la réponse se termine maintenant par le texte du lien, regex élargie) et scripts/hm3a/compteur.mjs (course au chargement déjà présente avant HM19 : querySelector nul au premier test, vérifié sur l'état précédent).
+- Mesures (base réelle, lecture seule ; banc hm19/lien.mjs, vite sur 5199) :
+
+| Contrôle | Attendu | Mesuré 390 px | Mesuré 1100 px |
+|---|---|---|---|
+| avant la réponse | 0 lien | 0 | 0 |
+| après « Voir la réponse » | 1 lien, URL du morceau courant | 1, id égal à celui du titre en base | 1, idem |
+| target / rel | _blank ; noopener noreferrer | OK | OK |
+| taille | >= 44 px de haut, dans l'écran | 60 px | 60 px |
+| clic | audio en pause, nouvel onglet sur l'URL | pause, URL conforme (Deezer simulé, pas de chargement réel) | idem |
+| nouveau morceau | lien disparu | 0 | 0 |
+
+- Vitest : 137 verts (9 fichiers). Build : sans erreur ni avertissement (tsc inclus). controle_secrets.sh : rien trouvé. Bancs jeu rejoués : hm3b OK, hm3a OK (2714 morceaux actifs), hm3c OK.
+- Non prouvé : ouverture réelle de l'appli Deezer sur un téléphone (le banc simule la page Deezer) ; rendu sur un vrai téléphone.
+- Un commit (inclut le CR, HM18 compris, resté non committé jusque-là), aucun push.
+- Prochain geste (Luc) :
+cd ~/hitster-maison && git push

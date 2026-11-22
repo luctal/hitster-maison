@@ -1,0 +1,50 @@
+// Banc navigateur HM19 : bouton « Écouter sur Deezer » après la réponse, 390 px et 1100 px (vite sur le port 5199). Lecture seule.
+import { createRequire } from 'node:module'
+const { chromium } = createRequire(process.env.PW_DIR + '/')('playwright-core')
+const b = await chromium.launch({ executablePath: process.env.CHROME_BIN, args: ['--autoplay-policy=no-user-gesture-required'] })
+const URL_BASE = 'https://ymzlfericpyccsqmmcps.supabase.co'
+const CLE = 'sb_publishable_2rL0V4hDIlau2tBKozIcPQ_5BOI-EUI' // clé publique de lecture, déjà dans src/supabase.ts
+const res = []
+const noter = (test, attendu, mesure, ok) => res.push(`| ${test} | ${attendu} | ${mesure} | ${ok ? 'OK' : 'KO'} |`)
+for (const [largeur, hauteur] of [[390, 800], [1100, 800]]) {
+  const v = `${largeur} px`
+  const ctx = await b.newContext({ viewport: { width: largeur, height: hauteur } })
+  const p = await ctx.newPage()
+  // un clic sur le lien ouvre un nouvel onglet : on le capte sans charger Deezer
+  await ctx.route('https://www.deezer.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>Deezer simulé</title>' }))
+  await p.goto('http://localhost:5199/hitster-maison/')
+  await p.getByRole('button', { name: 'Tirer un morceau' }).waitFor()
+  await p.getByRole('button', { name: 'Tirer un morceau' }).click()
+  await p.getByRole('button', { name: 'Suivant' }).waitFor()
+  await p.waitForFunction(() => { const a = document.querySelector('audio'); return a && !a.paused && a.currentTime > 0.5 && a.src.startsWith('http') }, null, { timeout: 15000 })
+  noter(`${v} avant la réponse : aucun lien`, '0', String(await p.getByTestId('lien-deezer').count()), (await p.getByTestId('lien-deezer').count()) === 0)
+  await p.getByRole('button', { name: 'Voir la réponse' }).click()
+  const lien = p.getByTestId('lien-deezer')
+  await lien.waitFor()
+  const href = await lien.getAttribute('href')
+  noter(`${v} après la réponse : lien présent`, '1', String(await lien.count()), (await lien.count()) === 1)
+  noter(`${v} URL, target, rel`, 'https://www.deezer.com/track/<id> ; _blank ; noopener noreferrer', `${href} ; ${await lien.getAttribute('target')} ; ${await lien.getAttribute('rel')}`, /^https:\/\/www\.deezer\.com\/track\/\d+$/.test(href) && (await lien.getAttribute('target')) === '_blank' && (await lien.getAttribute('rel')) === 'noopener noreferrer')
+  const texte = await p.getByTestId('reponse').textContent()
+  noter(`${v} lien dans le bloc réponse, texte`, 'Écouter sur Deezer', ((await p.getByTestId('reponse').getByTestId('lien-deezer').count()) === 1 ? 'dans le bloc ; ' : 'hors bloc ; ') + (await lien.textContent()), (await p.getByTestId('reponse').getByTestId('lien-deezer').count()) === 1 && (await lien.textContent()) === 'Écouter sur Deezer')
+  // l'identifiant du lien est bien celui du morceau affiché (relu en base, lecture publique)
+  const titreAffiche = await p.getByTestId('reponse').locator('p').first().textContent()
+  const lignes = await (await fetch(`${URL_BASE}/rest/v1/morceaux?select=deezer_id&titre=eq.${encodeURIComponent(titreAffiche)}`, { headers: { apikey: CLE } })).json()
+  noter(`${v} identifiant du lien = celui du morceau « ${titreAffiche} »`, 'id parmi ceux du titre en base', `${href.split('/').pop()} dans [${lignes.map((x) => x.deezer_id)}]`, lignes.some((x) => `https://www.deezer.com/track/${x.deezer_id}` === href))
+  const r = await lien.evaluate((el) => { const q = el.getBoundingClientRect(); return { h: q.height, w: q.width, iw: innerWidth, bas: q.bottom, ih: innerHeight, gauche: q.left, droite: q.right } })
+  noter(`${v} taille au doigt et dans l'écran`, 'hauteur >= 44, droite <= largeur', `h ${r.h | 0}, l ${r.w | 0}, droite ${r.droite | 0}/${r.iw}`, r.h >= 44 && r.droite <= r.iw && r.gauche >= 0)
+  // clic : l'extrait doit être en pause (l'extrait doit jouer avant : on relance si la fin est survenue)
+  const joueAvant = await p.evaluate(() => { const a = document.querySelector('audio'); return !a.paused })
+  const [onglet] = await Promise.all([ctx.waitForEvent('page', { timeout: 5000 }).catch(() => null), lien.click()])
+  const enPause = await p.evaluate(() => document.querySelector('audio').paused)
+  noter(`${v} clic : audio en pause (jouait avant : ${joueAvant ? 'oui' : 'non'})`, 'pause', enPause ? 'pause' : 'lecture', enPause && joueAvant)
+  noter(`${v} clic : ouvre l'URL attendue dans un nouvel onglet`, href, onglet ? onglet.url() : 'aucun onglet', !!onglet && onglet.url() === href)
+  noter(`${v} le jeu reste affiché`, '1 bloc réponse', String(await p.getByTestId('reponse').count()), (await p.getByTestId('reponse').count()) === 1)
+  // « Suivant » : le lien disparaît (nouveau morceau non révélé)
+  await p.getByRole('button', { name: 'Suivant' }).click()
+  await p.getByRole('button', { name: 'Voir la réponse' }).waitFor({ timeout: 15000 })
+  noter(`${v} nouveau morceau : lien disparu`, '0', String(await p.getByTestId('lien-deezer').count()), (await p.getByTestId('lien-deezer').count()) === 0)
+  await ctx.close()
+}
+console.log('| test | attendu | mesuré | verdict |\n|---|---|---|---|\n' + res.join('\n'))
+await b.close()
+process.exit(res.some((r) => r.endsWith('KO |')) ? 1 : 0)
