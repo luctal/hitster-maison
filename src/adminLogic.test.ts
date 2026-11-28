@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { basculerTri, filtrerMorceaux, indicateurTri, normaliser, trierMorceaux, TRI_DEFAUT, validerSaisie } from './adminLogic'
+import { basculerTri, filtrerMorceaux, indicateurTri, normaliser, trierMorceaux, TRI_DEFAUT, validerSaisie, affichageCode } from './adminLogic'
 import type { Morceau } from './types'
 
 const m = (id: number, titre: string, artiste: string, annee: number, categorie: string | null = null, a_verifier = false): Morceau => ({ id, titre, artiste, annee, categorie, deezer_id: id, a_verifier })
@@ -61,4 +61,9 @@ describe('validerSaisie', () => {
     expect(validerSaisie({ titre: 'a', artiste: 'b', annee: a }).ok).toBe(false)
   })
   it.each(['1900', '2100'])('bornes acceptées : %s', (a) => expect(validerSaisie({ titre: 'a', artiste: 'b', annee: a }).ok).toBe(true))
+})
+
+describe('affichageCode', () => {
+  it('masqué : saisie cachée, bouton pour afficher', () => expect(affichageCode(false)).toEqual({ type: 'password', libelle: 'Afficher le code' }))
+  it('visible : saisie en clair, bouton pour masquer', () => expect(affichageCode(true)).toEqual({ type: 'text', libelle: 'Masquer le code' }))
 })

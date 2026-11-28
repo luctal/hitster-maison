@@ -82,3 +82,8 @@ export function validerSaisie(s: SaisieMorceau): ResultatSaisie {
   if (Object.keys(erreurs).length > 0) return { ok: false, erreurs }
   return { ok: true, valeur: { titre, artiste, annee } }
 }
+
+// Champ du code admin : masqué ou visible, avec le libellé du bouton œil.
+export function affichageCode(visible: boolean): { type: 'text' | 'password'; libelle: 'Afficher le code' | 'Masquer le code' } {
+  return visible ? { type: 'text', libelle: 'Masquer le code' } : { type: 'password', libelle: 'Afficher le code' }
+}

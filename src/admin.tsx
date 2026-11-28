@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ajouterMorceau, codeRetenu, modifierMorceau, oublierCode, retenirCode, supprimerMorceau, verifierCode } from './adminApi'
 import { basculerTri, filtrerMorceaux, TRI_DEFAUT, trierMorceaux, validerSaisie, type Colonne, type Tri } from './adminLogic'
 import { Ajout } from './ajout'
+import { ChampCode } from './champCode'
 import { MSG_CODE_INCORRECT, traduireErreur } from './erreursLogic'
 import { estOuverte, FENETRE_AJOUT, FENETRE_FERMEE, ouvrirModification, ouvrirSuppression, type EtatFenetre } from './fenetreLogic'
 import { FenetresListe } from './fenetresListe'
@@ -74,8 +75,7 @@ export function Admin({ morceaux, surChange, surQuitter }: Props) {
       <section className="space-y-3">
         <h2 className="font-titre text-xl font-extrabold">Mode admin</h2>
         {message && <p className="rounded-lg bg-bordeaux/10 p-3 text-bordeaux" role="alert">{message}</p>}
-        <label className="font-semibold" htmlFor="code">Code admin</label>
-        <input id="code" type="password" autoComplete="off" className={champ} value={saisie} onChange={(e) => setSaisie(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && entrer()} />
+        <ChampCode valeur={saisie} surSaisie={setSaisie} surEntrer={entrer} />
         <button type="button" className={`${bouton} w-full bg-vert-sombre text-fond sm:w-auto`} onClick={entrer} disabled={occupe || saisie === ''}>Entrer</button>
       </section>
     )
