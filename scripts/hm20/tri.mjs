@@ -46,7 +46,7 @@ for (const [largeur, hauteur] of [[390, 800], [1100, 800]]) {
   await charger()
   const phrase = await p.getByTestId('tri-phrase').textContent()
   const m = /^(\d+) titres, (\d+) déjà dans le jeu, (\d+) sans extrait : il reste (\d+) titres à trier\./.exec(phrase)
-  noter(`${v} titres lus et sans extrait`, '150 titres ; 17 sans extrait', phrase, !!m && m[1] === '150' && m[3] === '17')
+  noter(`${v} titres lus et sans extrait`, '150 titres ; 18 sans extrait', phrase, !!m && m[1] === '150' && m[3] === '18')
   const nLignes = await lignes.count()
   noter(`${v} lignes = titres restants`, m ? m[4] : '?', String(nLignes), !!m && Number(m[4]) === nLignes)
   noter(`${v} nom et catégorie pré-remplie`, '30 ans de top à la magic !', `${await p.getByTestId('tri-nom').textContent()} ; ${await p.getByLabel('Catégorie').inputValue()}`, (await p.getByLabel('Catégorie').inputValue()) === '30 ans de top à la magic !' && (await p.getByTestId('tri-nom').textContent()) === '30 ans de top à la magic !')

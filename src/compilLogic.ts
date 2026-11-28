@@ -1,5 +1,5 @@
 // Logique de l'écran « Compil Luc » : artiste remis à l'endroit, recherche et choix de la version Deezer,
-// morceaux déjà dans le jeu, années, sélection et validation. Sans React, sans DOM, sans réseau.
+// morceaux déjà dans le jeu, années, travail en cours, garder ou écarter. Sans React, sans DOM, sans réseau.
 import type { PisteDeezer } from './deezerLogic'
 import { MSG_CODE_INCORRECT, MSG_RESEAU, traduireErreur } from './erreursLogic'
 import { cleMorceau, normaliser, titrePropre } from './triLogic'
@@ -294,10 +294,9 @@ const nombre = (n: number): string => n.toLocaleString('fr-FR')
 export const phraseAvantChargement = (n: number): string => (n === 1 ? '1 titre va être chargé' : `${nombre(n)} titres vont être chargés`)
 export const phraseChargee = (n: number): string => `Compil chargée : ${nombre(n)} titre${n > 1 ? 's' : ''}`
 
-// ---- Sélection en cours, gardée dans le navigateur ----
+// ---- Travail en cours sur les titres non traités, gardé dans le navigateur ----
 export interface EtatAnnee {
-  coches: number[]
-  choix: Record<number, Candidat> // version retenue pour un titre (choisie à la main, ou proposée au moment de cocher)
+  choix: Record<number, Candidat> // version choisie à la main dans « Autre version »
   saisies: Record<number, string> // année tapée pour un titre sans année
 }
 export interface CompilSauve {
@@ -306,7 +305,7 @@ export interface CompilSauve {
 }
 
 export const CLE_COMPIL = 'hm_compil_en_cours'
-export const ETAT_ANNEE_VIDE: EtatAnnee = { coches: [], choix: {}, saisies: {} }
+export const ETAT_ANNEE_VIDE: EtatAnnee = { choix: {}, saisies: {} }
 export const SAUVE_VIDE: CompilSauve = { ouverte: null, annees: {} }
 
 export const cleAnnee = (annee: number | null): string => (annee === null ? 'sans' : String(annee))
@@ -317,24 +316,22 @@ export function anneeDeCle(cle: string): number | null | undefined {
 
 export const etatDe = (s: CompilSauve, cle: string): EtatAnnee => s.annees[cle] ?? ETAT_ANNEE_VIDE
 export const avecEtat = (s: CompilSauve, cle: string, e: EtatAnnee): CompilSauve => ({ ...s, annees: { ...s.annees, [cle]: e } })
-export function sansEtat(s: CompilSauve, cle: string): CompilSauve {
-  const annees = { ...s.annees }
-  delete annees[cle]
-  return { ouverte: s.ouverte === cle ? null : s.ouverte, annees }
-}
 
-export function basculerCoche(e: EtatAnnee, id: number, version: Candidat | null): EtatAnnee {
-  if (e.coches.includes(id)) return { ...e, coches: e.coches.filter((x) => x !== id) }
-  return { ...e, coches: [...e.coches, id], choix: version ? { ...e.choix, [id]: version } : e.choix }
-}
 export const choisirVersion = (e: EtatAnnee, id: number, version: Candidat): EtatAnnee => ({ ...e, choix: { ...e.choix, [id]: version } })
 export const saisirAnnee = (e: EtatAnnee, id: number, texte: string): EtatAnnee => ({ ...e, saisies: { ...e.saisies, [id]: texte } })
-export function oublierTitre(e: EtatAnnee, id: number): EtatAnnee {
+
+// Un titre enregistré (gardé ou écarté) n'a plus rien à retenir ; une année sans rien à retenir disparaît.
+export function oublierTitre(s: CompilSauve, cle: string, id: number): CompilSauve {
+  const e = s.annees[cle]
+  if (!e) return s
   const choix = { ...e.choix }
   const saisies = { ...e.saisies }
   delete choix[id]
   delete saisies[id]
-  return { coches: e.coches.filter((x) => x !== id), choix, saisies }
+  if (Object.keys(choix).length > 0 || Object.keys(saisies).length > 0) return avecEtat(s, cle, { choix, saisies })
+  const annees = { ...s.annees }
+  delete annees[cle]
+  return { ...s, annees }
 }
 
 export const serialiserCompil = (s: CompilSauve): string | null => (s.ouverte === null && Object.keys(s.annees).length === 0 ? null : JSON.stringify(s))
@@ -354,7 +351,6 @@ export function lireCompilSauve(brut: string | null | undefined): CompilSauve {
       if (anneeDeCle(cle) === undefined) continue
       const e = objet(v)
       annees[cle] = {
-        coches: Array.isArray(e.coches) ? e.coches.filter((x): x is number => Number.isSafeInteger(x)) : [],
         choix: Object.fromEntries(Object.entries(objet(e.choix)).filter(([, c]) => estCandidat(c))) as Record<number, Candidat>,
         saisies: Object.fromEntries(Object.entries(objet(e.saisies)).filter(([, t]) => typeof t === 'string')) as Record<number, string>,
       }
@@ -366,7 +362,7 @@ export function lireCompilSauve(brut: string | null | undefined): CompilSauve {
   }
 }
 
-// ---- Validation d'une année ----
+// ---- Garder ou écarter un titre : un appel, enregistré tout de suite ----
 export function anneeSaisie(texte: string | undefined): number | null {
   const s = (texte ?? '').trim()
   if (!/^\d{4}$/.test(s)) return null
@@ -381,42 +377,32 @@ export interface Appel {
   morceauId?: number
   annee?: number
 }
-export type Plan = { ok: true; appels: Appel[] } | { ok: false; sansAnnee: number[]; sansVersion: number[] }
+export type Plan = { ok: true; appel: Appel } | { ok: false; message: string }
+
+export const MSG_SANS_VERSION = 'Aucune version choisie pour ce titre.'
+export const MSG_ANNEE_OBLIGATOIRE = "L'année est obligatoire (entre 1900 et 2100)."
 
 export const aVoir = (titres: readonly TitreCompil[]): TitreCompil[] => titres.filter((t) => t.statut === 'a_voir')
 export const traites = (titres: readonly TitreCompil[]): TitreCompil[] => titres.filter((t) => t.statut !== 'a_voir')
 
-// Les titres à voir cochés sont gardés (morceau du jeu relié, sinon version Deezer), tous les autres écartés.
-export function planValidation(titres: readonly TitreCompil[], etat: EtatAnnee, versions: (id: number) => Candidat | null, index: IndexJeu): Plan {
-  const appels: Appel[] = []
-  const sansAnnee: number[] = []
-  const sansVersion: number[] = []
-  for (const t of aVoir(titres)) {
-    if (!etat.coches.includes(t.id)) {
-      appels.push({ id: t.id, statut: 'ecarte' })
-      continue
-    }
-    const version = versions(t.id)
-    const morceau = morceauDansLeJeu(t, version, index)
-    const appel: Appel = { id: t.id, statut: 'garde' }
-    if (morceau !== null) appel.morceauId = morceau
-    else if (version) appel.deezerId = version.deezerId
-    else sansVersion.push(t.id)
-    if (t.annee === null) {
-      const a = anneeSaisie(etat.saisies[t.id])
-      if (a === null) sansAnnee.push(t.id)
-      else appel.annee = a
-    }
-    appels.push(appel)
+export const peutGarder = (t: Cible, version: Candidat | null, index: IndexJeu): boolean => version !== null || morceauDansLeJeu(t, version, index) !== null
+
+// Garder : le morceau déjà dans le jeu est relié, sinon la version Deezer est envoyée. Année exigée si le titre n'en a pas.
+export function planGarder(t: TitreCompil, version: Candidat | null, saisie: string | undefined, index: IndexJeu): Plan {
+  const appel: Appel = { id: t.id, statut: 'garde' }
+  const morceau = morceauDansLeJeu(t, version, index)
+  if (morceau !== null) appel.morceauId = morceau
+  else if (version) appel.deezerId = version.deezerId
+  else return { ok: false, message: MSG_SANS_VERSION }
+  if (t.annee === null) {
+    const a = anneeSaisie(saisie)
+    if (a === null) return { ok: false, message: MSG_ANNEE_OBLIGATOIRE }
+    appel.annee = a
   }
-  return sansAnnee.length > 0 || sansVersion.length > 0 ? { ok: false, sansAnnee, sansVersion } : { ok: true, appels }
+  return { ok: true, appel }
 }
 
-export function phraseValidation(appels: readonly { statut: Statut }[]): string {
-  const g = appels.filter((a) => a.statut === 'garde').length
-  const e = appels.filter((a) => a.statut === 'ecarte').length
-  return `${accorde(g, 'gardé')}, ${accorde(e, 'écarté')}`
-}
+export const appelEcarter = (id: number): Appel => ({ id, statut: 'ecarte' })
 
 export function appliquerStatut(titres: readonly TitreCompil[], id: number, statut: Statut, morceauId: number | null = null): TitreCompil[] {
   return titres.map((t) => (t.id === id ? { ...t, statut, morceau_id: statut === 'garde' ? morceauId : t.morceau_id } : t))

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
-  accordArtiste, accordTitre, anneeDeCle, anneeSaisie, appliquerStatut, artisteALEndroit, avecEtat, aVoir, basculerCoche, candidatDepuisDeezer,
+  accordArtiste, accordTitre, anneeDeCle, anneeSaisie, appelEcarter, appliquerStatut, artisteALEndroit, avecEtat, aVoir, candidatDepuisDeezer,
   chercherVersions, choisirVersion, classerCandidats, cleAnnee, distance, estFaite, ETAT_ANNEE_VIDE, etatDe, fusionnerCandidats, indexerJeu,
-  libelleAnnee, lignesNonVides, lireCompilSauve, meilleurCandidat, messageCompil, morceauDansLeJeu, oublierTitre, parDecennie,
-  phraseAvantChargement, phraseChargee, phraseGardes, phraseValidation, phraseVus, planValidation, proposable, rangAlbum, requetesRecherche,
-  reserverDepart, saisirAnnee, sansEtat, SAUVE_VIDE, serialiserCompil, traites, versionDetournee, type Candidat, type TitreCompil,
+  libelleAnnee, lignesNonVides, lireCompilSauve, meilleurCandidat, messageCompil, morceauDansLeJeu, oublierTitre, parDecennie, peutGarder,
+  phraseAvantChargement, phraseChargee, phraseGardes, phraseVus, planGarder, proposable, rangAlbum, requetesRecherche, reserverDepart,
+  saisirAnnee, SAUVE_VIDE, serialiserCompil, traites, versionDetournee, type Candidat, type TitreCompil,
 } from './compilLogic'
 
 const c = (deezerId: number, titre: string, artiste: string, extra: Partial<Candidat> = {}): Candidat => ({ deezerId, titre, artiste, album: 'Album', rang: 100, jouable: true, ...extra })
@@ -158,62 +158,60 @@ describe('chargement', () => {
   })
 })
 
-describe('sélection', () => {
+describe('travail en cours', () => {
   const v = c(1, 'T', 'A')
-  it('cocher retient la version, décocher la garde', () => {
-    const e = basculerCoche(ETAT_ANNEE_VIDE, 5, v)
-    expect(e).toEqual({ coches: [5], choix: { 5: v }, saisies: {} })
-    expect(basculerCoche(e, 5, v)).toEqual({ coches: [], choix: { 5: v }, saisies: {} })
-    expect(basculerCoche(ETAT_ANNEE_VIDE, 6, null).choix).toEqual({})
-  })
-  it('choisir, saisir, oublier', () => {
-    let e = saisirAnnee(choisirVersion(basculerCoche(ETAT_ANNEE_VIDE, 5, v), 5, c(2, 'U', 'A')), 5, '1966')
-    expect([e.choix[5].deezerId, e.saisies[5]]).toEqual([2, '1966'])
-    e = oublierTitre(basculerCoche(e, 6, v), 5)
-    expect(e).toEqual({ coches: [6], choix: { 6: v }, saisies: {} })
+  const plein = saisirAnnee(choisirVersion(choisirVersion(ETAT_ANNEE_VIDE, 5, v), 6, v), 5, '1966')
+  it('choisir une version et saisir une année', () => {
+    expect(plein).toEqual({ choix: { 5: v, 6: v }, saisies: { 5: '1966' } })
+    expect(choisirVersion(plein, 5, c(2, 'U', 'A')).choix[5].deezerId).toBe(2)
   })
   it('par année, aller-retour', () => {
-    const s = avecEtat({ ouverte: '1966', annees: {} }, '1966', basculerCoche(ETAT_ANNEE_VIDE, 5, v))
+    const s = avecEtat({ ouverte: '1966', annees: {} }, '1966', plein)
     expect(lireCompilSauve(serialiserCompil(s))).toEqual(s)
     expect(etatDe(s, '1967')).toEqual(ETAT_ANNEE_VIDE)
-    expect(etatDe(s, '1966').coches).toEqual([5])
+    expect(etatDe(s, '1966').saisies).toEqual({ 5: '1966' })
     const remplace = avecEtat(s, '1966', ETAT_ANNEE_VIDE)
     expect([remplace.ouverte, remplace.annees['1966']]).toEqual(['1966', ETAT_ANNEE_VIDE])
   })
-  it('effacée à la validation', () => {
-    const s = { ouverte: '1966', annees: { 1966: ETAT_ANNEE_VIDE, sans: ETAT_ANNEE_VIDE } }
-    expect(sansEtat(s, '1966')).toEqual({ ouverte: null, annees: { sans: ETAT_ANNEE_VIDE } })
-    expect(sansEtat(s, 'sans').ouverte).toBe('1966')
-    expect(serialiserCompil(SAUVE_VIDE)).toBeNull()
+  it('un titre enregistré est oublié, les autres restent', () => {
+    const s = { ouverte: '1966', annees: { 1966: plein, sans: plein } }
+    const r = oublierTitre(s, '1966', 5)
+    expect(r).toEqual({ ouverte: '1966', annees: { 1966: { choix: { 6: v }, saisies: {} }, sans: plein } })
+    expect(oublierTitre(r, '1966', 6)).toEqual({ ouverte: '1966', annees: { sans: plein } })
+    expect(oublierTitre(s, '1970', 5)).toEqual(s)
   })
+  it('une saisie seule suffit à garder l’année', () => {
+    const s = { ouverte: null, annees: { sans: { choix: { 5: v }, saisies: { 6: '19' } } } }
+    expect(oublierTitre(s, 'sans', 5).annees).toEqual({ sans: { choix: {}, saisies: { 6: '19' } } })
+  })
+  it('rien à retenir : rien à écrire', () => expect(serialiserCompil(SAUVE_VIDE)).toBeNull())
   it('stockage abîmé', () => {
     for (const b of [null, '', 'x', '[]', '3']) expect(lireCompilSauve(b)).toEqual(SAUVE_VIDE)
-    const r = lireCompilSauve(JSON.stringify({ ouverte: 'zz', annees: { zz: {}, 1966: { coches: [1, 'a'], choix: { 1: { deezerId: 'x' } }, saisies: { 1: 3 } } } }))
-    expect(r).toEqual({ ouverte: null, annees: { 1966: { coches: [1], choix: {}, saisies: {} } } })
+    const r = lireCompilSauve(JSON.stringify({ ouverte: 'zz', annees: { zz: {}, 1966: { coches: [1], choix: { 1: { deezerId: 'x' } }, saisies: { 1: 3 } } } }))
+    expect(r).toEqual({ ouverte: null, annees: { 1966: ETAT_ANNEE_VIDE } })
   })
   it('clés d’année', () => expect([cleAnnee(null), cleAnnee(1966), anneeDeCle('sans'), anneeDeCle('1966'), anneeDeCle('x')]).toEqual(['sans', '1966', null, 1966, undefined]))
 })
 
-describe('validation', () => {
+describe('garder ou écarter', () => {
   const index = indexerJeu([{ id: 10, titre: 'Michelle', artiste: 'The Beatles', deezer_id: 111 }])
   const titres = [t(1, 'Beatles (The)', 'Michelle'), t(2, 'Adamo', 'Inch Allah'), t(3, 'X', 'Y'), t(4, 'Z', 'W', { statut: 'garde' })]
-  const versions = (id: number) => (id === 2 ? c(222, 'Inch Allah', 'Adamo') : null)
+  const v = c(222, 'Inch Allah', 'Adamo')
   it('à voir et traités', () => expect([aVoir(titres).map((x) => x.id), traites(titres).map((x) => x.id)]).toEqual([[1, 2, 3], [4]]))
-  it('cochés gardés (morceau relié ou deezer_id), les autres écartés, les traités ignorés', () =>
-    expect(planValidation(titres, { ...ETAT_ANNEE_VIDE, coches: [1, 2, 4] }, versions, index)).toEqual({ ok: true, appels: [{ id: 1, statut: 'garde', morceauId: 10 }, { id: 2, statut: 'garde', deezerId: 222 }, { id: 3, statut: 'ecarte' }] }))
-  it('déjà dans le jeu avec une autre version choisie : on relie le morceau, sans créer', () =>
-    expect(planValidation([titres[0]], { ...ETAT_ANNEE_VIDE, coches: [1] }, () => c(999, 'Michelle', 'The Beatles'), index)).toEqual({ ok: true, appels: [{ id: 1, statut: 'garde', morceauId: 10 }] }))
-  it('coché sans version ni morceau : refusé', () => expect(planValidation(titres, { ...ETAT_ANNEE_VIDE, coches: [3] }, versions, index)).toEqual({ ok: false, sansAnnee: [], sansVersion: [3] }))
-  it('titre sans année : année obligatoire s’il est coché', () => {
-    const l = [t(2, 'Adamo', 'Inch Allah', { annee: null }), t(3, 'X', 'Y', { annee: null })]
-    expect(planValidation(l, { ...ETAT_ANNEE_VIDE, coches: [2] }, versions, index)).toEqual({ ok: false, sansAnnee: [2], sansVersion: [] })
-    expect(planValidation(l, { coches: [2], choix: {}, saisies: { 2: ' 1966 ' } }, versions, index)).toEqual({ ok: true, appels: [{ id: 2, statut: 'garde', deezerId: 222, annee: 1966 }, { id: 3, statut: 'ecarte' }] })
+  it('déjà dans le jeu : le morceau est relié', () => expect(planGarder(titres[0], null, undefined, index)).toEqual({ ok: true, appel: { id: 1, statut: 'garde', morceauId: 10 } }))
+  it('déjà dans le jeu avec une autre version choisie : le morceau existant est gardé', () =>
+    expect(planGarder(titres[0], c(999, 'Michelle', 'The Beatles'), undefined, index)).toEqual({ ok: true, appel: { id: 1, statut: 'garde', morceauId: 10 } }))
+  it('nouveau : la version Deezer, sans année', () => expect(planGarder(titres[1], v, '1999', index)).toEqual({ ok: true, appel: { id: 2, statut: 'garde', deezerId: 222 } }))
+  it('sans version ni morceau : refusé', () => expect(planGarder(titres[2], null, undefined, index)).toEqual({ ok: false, message: 'Aucune version choisie pour ce titre.' }))
+  it('titre sans année : année obligatoire', () => {
+    const x = t(2, 'Adamo', 'Inch Allah', { annee: null })
+    expect(planGarder(x, v, '', index)).toEqual({ ok: false, message: "L'année est obligatoire (entre 1900 et 2100)." })
+    expect(planGarder(x, v, ' 1966 ', index)).toEqual({ ok: true, appel: { id: 2, statut: 'garde', deezerId: 222, annee: 1966 } })
   })
+  it('bouton Garder actif avec une version ou un morceau du jeu', () =>
+    expect([peutGarder(titres[2], null, index), peutGarder(titres[2], v, index), peutGarder(titres[0], null, index)]).toEqual([false, true, true]))
+  it('écarter : identifiant et statut seuls', () => expect(appelEcarter(3)).toEqual({ id: 3, statut: 'ecarte' }))
   it('année tapée', () => expect(['1966', '66', '1899', '2101', 'abcd', undefined].map(anneeSaisie)).toEqual([1966, null, null, null, null, null]))
-  it('phrase', () => {
-    expect(phraseValidation([{ statut: 'garde' }, { statut: 'ecarte' }, { statut: 'ecarte' }])).toBe('1 gardé, 2 écartés')
-    expect(phraseValidation([{ statut: 'garde' }, { statut: 'garde' }])).toBe('2 gardés, 0 écarté')
-  })
   it('statut appliqué à un seul titre', () => {
     const r = appliquerStatut(titres, 2, 'garde', 77)
     expect(r.map((x) => [x.statut, x.morceau_id])).toEqual([['a_voir', null], ['garde', 77], ['a_voir', null], ['garde', null]])

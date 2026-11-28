@@ -443,3 +443,153 @@ Critères de fin atteints : Vitest vert et mutations mordantes ; build sans aver
 
 Prochain geste (Luc) :
 cd ~/hitster-maison && git push
+
+## Mission HM21 — numéros Deezer de la « Compil Luc »
+
+ARRÊT — raison : entrée absente (étape 1 impossible). 2026-11-22 15:02 UTC.
+- État lu : main = 8106525 (HM20b), arbre propre. `scripts/hm21/` n'existe pas ; `scripts/hm21/playlist.csv` est introuvable dans le dépôt local, dans `origin/main` (après fetch), ailleurs dans le home (recherche par nom) et sous s3://e1c-bridges/bridges/HM21/ (vide).
+- Rien n'a été écrit ni créé ; aucune requête Deezer.
+Q1. Où est `playlist.csv` ? a) Luc le dépose dans `scripts/hm21/` de PC-Luc (ou le pousse puis je fais `git pull`) [reco] ; b) un autre chemin ou un dépôt S3 à me donner.
+Réponse attendue : une ligne suffit, puis je reprends à l'étape 1 sans autre GO.
+Relecture par l'arbitre : non faite, la question est un fait manquant, pas un arbitrage.
+
+HM21 annulée (Luc, 2026-11-22 15:04 UTC).
+
+## Mission BO1 — best of : lignes d'albums écoutés
+
+ARRÊT — raison : profil Deezer privé, appel des cœurs refusé (arrêt prévu par l'ordre). 2026-11-22.
+- Interdits confirmés : appels publics seulement, aucun jeton, aucune écriture (Drive, Excel, Supabase), aucun push.
+- État lu : main = 8106525 ; seul CR_mission_HM.md est modifié (section HM21 non committée, laissée telle quelle). Rien créé dans scripts/bestof/.
+
+| Appel public | Attendu | Mesuré | Verdict |
+|---|---|---|---|
+| /playlist/10292262522 | 752 titres | nb_tracks 752, public | OK |
+| /playlist/10292262522/tracks | time_add présent | time_add présent (ex. Say Yes : 1787410812) | OK |
+| /user/2365945224 | profil lisible | id, nom lisibles | OK |
+| /user/2365945224/tracks | cœurs lisibles | OAuthException 200 « This user's profile is private » | ÉCART : arrêt |
+| /user/2365945224/playlists | (essai de contrôle) | même erreur | privé confirmé |
+
+Non prouvé : tout le calcul (cœurs, score, note) ; le cas Weezer (8 cœurs, 22/08/2026, 1,268, 15,65) n'est pas mesuré. Rien n'a été inventé.
+
+Q1. Les cœurs sont illisibles tant que la section « titres favoris » du profil est privée. a) Luc la rend publique dans les réglages de confidentialité Deezer, puis je reprends [reco] ; b) Luc dépose lui-même la liste de ses titres aimés (ids ou CSV) dans scripts/bestof/ ; c) autre voie à me donner.
+Q2 (non bloquante). En attendant, écrire et tester les fonctions pures (score, note, date) et le script sans l'appel cœurs ? Reco : oui, après réponse à Q1, pour ne rien faire hors ordre.
+Relecture par l'arbitre : lancée, avis pas encore reçu ; il sera ajouté ici.
+
+Prochain geste (Luc) : répondre à Q1 dans la session.
+
+Avis de l'arbitre BO1 (intégré, 2026-11-22) :
+- Q1 a) rend probablement public tout le profil (playlists, abonnements, historique), avec retour en privé à prévoir : déconseillé.
+- Option d ajoutée : Luc met ses coups de cœur dans une playlist publique dédiée (ou rend publique sa playlist « Coups de cœur ») et donne son id ; même appel public qu'aujourd'hui, réversible. Reco révisée : d, puis b, puis a.
+- b : ne déposer que les ids (avec date du cœur si elle existe), jamais l'archive RGPD brute.
+- time_add = date d'ajout à la playlist, pas date du cœur ; avec d la date du cœur est perdue si la playlist est recopiée (la mission n'utilise que time_add de « En écoute » : sans effet si la date du best of vient de là).
+- Aucune relance de l'appel cœurs, aucune autre voie (scraping, API privée).
+- Q2 : oui (niveau B), jeux d'essai fictifs marqués ; le cas Weezer n'est pas présenté comme mesuré.
+- Pagination : lecture complète des 752 titres à faire à la reprise (non faite ici : seulement 2 titres lus en contrôle).
+- L'ordre ne porte pas de rubrique « Pièges connus » vide : elle est présente, pas d'arrêt raison 1 en plus.
+Q1 révisée : a) profil public [déconseillé] ; b) ids déposés par Luc ; c) autre ; d) playlist publique de coups de cœur [reco].
+
+
+REPRISE BO1 2026-11-22 16:35 UTC : réponse de Luc dans la session : Q1 a (profil passé en public), Q2 oui. Retour en privé à prévoir par Luc après lecture.
+
+## Mission BO1 — fin (2026-11-22)
+Reprise après Q1 a / Q2 oui. Appel /user/2365945224/tracks : OK, 8 600 cœurs lus (total annoncé 8 601, un titre non lisible, sans effet sur le cas essayé). Playlist lue sur toutes les pages : 752 titres.
+
+| Cas Weezer (album_id 989348601) | Attendu | Mesuré | Verdict |
+|---|---|---|---|
+| cœurs | 8 | 8 | OK |
+| morceaux (playlist) | 10 | 10 (nb_tracks Deezer 10, pas d'écart) | OK |
+| date d'ajout | 22/08/2026 | 22/08/2026 (pas d'écart > 1 jour) | OK |
+| score | 1,268 | 1,268 | OK |
+| note (meilleur 1,62) | 15,65 | 15,65 | OK |
+
+Tests : 22 verts (calcul.test.mjs, jeux d'essai fictifs). Mutations : 4 sur 4 mordent (exposant 0,2→0,5 ; seuil d'écart ; plus ancienne→plus récente ; note sur 10), `scripts/bestof/mutation.sh` (vitest dédié, le défaut du dépôt n'inclut pas scripts/).
+Livré : scripts/bestof/ calcul.mjs, lire_album.mjs (`node scripts/bestof/lire_album.mjs <liste.txt> [--meilleur 1.62]`, liste : « album » ou « album;artiste »), essai_weezer.txt, lignes.csv, vitest.config.mjs, mutation.sh. Décimales à virgule dans le CSV. Un nom d'album ambigu produit une ligne par album_id avec remarque. Commit 939e271 (scripts/bestof/ seul, CR non inclus), contrôle secrets : rien trouvé, aucun push, aucune écriture Drive/Excel/Supabase/Deezer.
+Non prouvé : albums multi-versions ; liste avec plusieurs albums (seul Weezer essayé). Rappel : Luc peut remettre le profil Deezer en privé.
+
+cd ~/hitster-maison && git push
+
+## Mission HM22 — écran « Compil Luc » et œil sur le code admin
+
+ARRÊT — raison 4 (écart mesuré / attendu sur un banc existant) et raison 1 (questions). 2026-11-28 20:57 UTC.
+HM22a et HM22b committés ; HM22c fait, indexé (git add), **non committé**. Aucun push.
+
+Q1. Le banc de l'écran Tri (HM20) attend 17 titres sans extrait et Deezer en compte aujourd'hui 18 : deux contrôles sont rouges, sans lien avec HM22. Je commite HM22c comment ?
+a) tel quel, sans toucher au banc HM20, écart accepté et écrit ici [Reco] ; b) en remplaçant en plus le chiffre figé dans le banc HM20 ; c) autre.
+Q2. Dans « Autre version », « Choisir » ne coche pas le titre : un titre dont tu as choisi la version mais que tu n'as pas coché part en « écarté » à la validation. Faut-il changer ?
+a) « Choisir » coche le titre (tu peux le décocher) [Reco] ; b) rester comme maintenant.
+Q3 (non bloquante). Quand un titre est « déjà dans le jeu » et que tu choisis une autre version, l'appli relie le morceau existant, comme l'ordre le dit. Faut-il le garder ainsi ?
+a) oui [Reco] ; b) non, ajouter la version choisie comme nouveau morceau.
+
+État lu : départ main = 939e271 (BO1, après HM20b 8106525 ; à jour avec origin). Modifications non committées présentes au départ et laissées telles quelles : scripts/bestof/lignes.csv, scripts/bestof/liste.txt ; les sections HM21 et BO1 de ce CR n'étaient pas committées non plus. Disque 41 % libre ; heure_arret : ENABLED, arrêt 01:00, limite 00:40.
+Interdits confirmés : aucune écriture Supabase ; aucun appel aux RPC compil vers la base ; aucun code admin lu, écrit ou utilisé (le banc hm3c existant envoie un faux code, refusé) ; schéma et RPC inchangés ; `tri.tsx` et `triLogic.ts` inchangés ; pas de push, pas de `git add .`.
+Lecture faite en plus : trois SELECT en lecture sur le texte des fonctions compil (compil_charger, compil_charger_interne, compil_titres, compil_annees), lignes qui touchent au code exclues, par le connecteur Supabase. Constat : `dossier` contient déjà le nom (« 1960-69 », « reprises »…), découpage sur `\n` seul (les `\r` sont retirés avant envoi).
+
+| étape | mesuré | attendu | verdict |
+|---|---|---|---|
+| HM22a œil (commit 9d776b7) | masqué au départ et à chaque réouverture, bascule, libellés | idem | OK |
+| HM22b logique (commit ae63ff3) | 87 tests de compilLogic | verts | OK |
+| mutations | HM22a 2/2 ; compilLogic 59/59 (`scripts/hm22/mutation.sh`) ; au 1er passage 3 ne mordaient pas, tests renforcés | toutes mordent | OK |
+| Vitest | 303 verts, 11 fichiers | vert | OK |
+| `npm run build` | sans erreur ni avertissement ; paquet principal 484,8 ko, compil à part 22 ko | idem | OK |
+| banc compil `scripts/hm22/compil.mjs` | 96 OK, 0 KO (390 et 1100 px) | tout OK | OK |
+| intégration admin `scripts/hm22/admin.mjs` (RPC interceptées dans le navigateur) | 22 OK, 0 KO | tout OK | OK |
+| bancs existants hm3a, hm3b, hm3c, hm5a, hm6a, hm19 | hm3a 3165 morceaux ; 8, 6, 11, 38, 20 OK, 0 KO | OK | OK |
+| banc existant hm20 (tri) | 52 OK, 2 KO : 18 titres sans extrait | 17 | **ÉCART** |
+| cause de l'écart | API Deezer lue directement : 150 titres, 18 illisibles ; code d'avant HM22 (8106525, copie hors dépôt) : mêmes 52 / 2 ; copie du banc avec 18 : 54 / 0 | donnée Deezer changée | expliqué |
+| contrôle secrets | rien trouvé (103 fichiers, indexés compris) | rien | OK |
+
+Banc compil, points demandés : 30 titres de 1966 dont « Beatles (The) » et un titre pris dans le jeu ; 0 case au départ ; deuxième écoute : la première s'arrête ; « Autre version » (5 résultats, écoute, choix) ; 3 cochés puis validation : 3 'garde' (2 par morceau_id, 1 par deezer_id choisi) et 27 'ecarte' ; sélection et version retrouvées après rechargement ; œil. 30 propositions sur 30 aux deux largeurs, aucune karaoké / accélérée / remix ; au plus 8 recherches par seconde ; seuls les titres regardés sont cherchés.
+
+Choix faits, non écrits dans l'ordre :
+- Il n'y avait pas de bouton « Trier une playlist Deezer » (c'est un bloc toujours affiché) : « Compil Luc » est placé juste au-dessus de ce bloc, dans admin.tsx. Le reste de l'admin est caché pendant la compil.
+- Écran Compil chargé à la demande (sinon avertissement de taille à la compilation) ; recherche dans `deezerCompil.ts`.
+- Album d'origine : le fichier ne donne pas d'album, donc un album ordinaire passe avant une compilation.
+- La case est inactive tant qu'aucune version n'est trouvée et que le titre n'est pas dans le jeu. S'il n'y a que des versions écartées d'office : « Aucune version proposée : voir « Autre version » ».
+- Les titres sont lus par paquets de 1000, triés artiste, titre, identifiant (cas « sans année » volumineux).
+
+Rappel : à la validation, les titres non cochés partent en « écarté » même s'ils n'ont jamais été affichés ou si leur recherche a échoué (texte de l'ordre) ; « Revoir » les remet à voir.
+
+Checklist charte §7 : [x] zéro emoji (recherche src, scripts/hm22, index.html : rien) ; [x] accents dans les textes affichés, aucun dans les identifiants ; [x] aucun hex (fichiers touchés : rien) ; [x] logique dans compilLogic.ts et adminLogic.ts ; [x] tests verts, mutations mordantes ; [x] pas de liste muette ; [x] codes machine traduits (`messageCompil`).
+
+Avis de l'arbitre (PL121), intégré :
+- Constat jugé probable mais à prouver sur le code d'avant : fait (ligne « cause de l'écart »). Avec Q1 a, le critère « bancs existants OK » reste une dérogation, pas un vert.
+- Pour la suite : figer une réponse Deezer dans scripts/hm20/ ou ouvrir une petite série dédiée, pour qu'un banc rouge ne devienne pas la norme (Q1 b ferait aussi perdre au banc son contrôle indépendant).
+- Doublons signalés (même deezer_id coché deux fois, réessai après coupure) : couverts par le contrat « si ce deezer_id existe déjà, relie » ; non vérifié dans la base. Reste possible : le même morceau coché deux fois avec deux versions différentes crée deux morceaux.
+- Ordre total pour la lecture par paquets : corrigé dans l'appli, contrôlé au banc admin (sans geste base).
+- Version perdue si non cochée : Q2. Relien au morceau existant : Q3.
+
+Non prouvé : appels réels aux RPC avec le vrai code (formes des réponses, chargement des 7 568 lignes) ; qualité des propositions sur les vrais noms de fichiers ; rendu et son sur un vrai téléphone. hm6c non rejoué (hors liste, en échec depuis HM20).
+
+### REPRISE HM22 — 2026-11-28 21:21 UTC
+- Réponse de Luc dans la session (pas de fichier REPONSE_ S3) : « Q1 b : mets à jour le chiffre figé à 18. Q2 non : choisir une autre version ne coche pas le titre, je coche moi-même après écoute. Q3 a : on garde le morceau existant. Nouvelle demande : pas de validation globale de l'année. Chaque titre a un bouton Garder et un bouton Écarter, enregistrés tout de suite. Les titres non traités restent à voir pour que je puisse y revenir plus tard. Adapte la logique, les tests et le banc, puis commite. »
+- Lecture : la nouvelle demande remplace la case à cocher et « Valider l'année » ; « je coche moi-même » devient « je clique Garder moi-même » : choisir une version n'enregistre rien.
+
+### HM22c — Garder / Écarter titre par titre (reprise, fin) — 2026-11-28 21:39 UTC
+Demande de Luc appliquée (remplace dans l'ordre la case à cocher, « Valider l'année », sa fenêtre de confirmation et le bilan) :
+- chaque titre a « Garder » et « Écarter », enregistrés tout de suite (un appel `compil_valider` par clic, double clic ignoré) ; les autres restent à voir ; « n à voir » affiché ;
+- « Garder » : morceau déjà dans le jeu relié (Q3 a), sinon la version affichée ; inactif sans version ni morceau ; année obligatoire pour un titre sans année ; « Écarter » toujours possible ;
+- « Choisir » dans « Autre version » n'enregistre rien (Q2 non) ;
+- échec : message sous le titre, il reste à voir, on reclique (plus de bouton « Réessayer » séparé) ;
+- gardés dans le navigateur : année ouverte, versions choisies, années tapées des titres non traités ; effacés titre par titre à l'enregistrement ;
+- l'extrait en cours s'arrête quand son titre est traité ; le jeu est rechargé après chaque « Garder » ;
+- « Écarter » en rose (en gris il ressemblait à un bouton inactif).
+Q1 b : `scripts/hm20/tri.mjs`, 17 remplacé par 18 (texte et contrôle), rien d'autre. Ce chiffre reste lié à une donnée Deezer qui peut encore changer : à figer un jour (pour la suite).
+
+| contrôle | mesuré | attendu | verdict |
+|---|---|---|---|
+| Vitest | 306 verts, 11 fichiers | vert | OK |
+| mutations compilLogic | 60 sur 60 mordent (+ 2 de HM22a) | toutes | OK |
+| `npm run build` | sans erreur ni avertissement | idem | OK |
+| banc compil, 390 et 1100 px | 100 OK, 0 KO | tout OK | OK |
+| intégration admin (RPC interceptées) | 22 OK, 0 KO | tout OK | OK |
+| bancs existants | hm3a 3165 ; hm3b 8, hm3c 6, hm5a 11, hm6a 38, hm19 20, hm20 54 : 0 KO | OK | OK |
+
+Banc compil, nouveaux contrôles : 30 lignes avec les deux boutons, 0 case, 0 appel au départ ; Garder (morceau relié, version choisie par deezer_id, morceau du jeu), Écarter en double clic = 1 appel ; 26 restent à voir, retrouvés après rechargement et après retour à la liste, avec la version choisie ; Revoir ; année « fait » quand tout est traité ; année obligatoire, échec réseau puis nouvel essai.
+
+Checklist charte §7 : [x] zéro emoji ; [x] accents dans les textes affichés, aucun dans les identifiants ; [x] aucun hex ; [x] logique dans `*Logic.ts` ; [x] tests verts, mutations mordantes ; [x] pas de liste muette ; [x] codes machine traduits.
+Interdits tenus : aucune écriture Supabase, aucun appel compil vers la base, aucun code admin écrit ou utilisé, schéma inchangé, tri HM20 inchangé (seul son banc, sur demande), aucun push, aucun `git add .` ; `scripts/bestof/` laissé hors commit. Le commit HM22c emporte ce CR, avec les sections HM21 et BO1 restées non committées.
+
+Non prouvé : appels réels avec le vrai code (réponses de la base, chargement des 7 568 lignes, « si ce deezer_id existe déjà, relie ») ; qualité des propositions sur les vrais noms de fichiers ; rendu et son sur un vrai téléphone.
+
+Prochain geste (Luc) :
+cd ~/hitster-maison && git push

@@ -4,7 +4,7 @@ import { enParallele, lireEnteteDeezer, MSG_PLAYLIST_INTROUVABLE, pisteDepuisDee
 
 let compteurCb = 0
 
-function jsonp<T>(url: string, delaiMs = 8000): Promise<T> {
+export function jsonp<T>(url: string, delaiMs = 8000): Promise<T> {
   return new Promise((resolve, reject) => {
     const nom = `deezerCb${compteurCb++}`
     const w = window as unknown as Record<string, unknown>
@@ -59,7 +59,7 @@ export async function lirePlaylist(id: string): Promise<{ nom: string; pistes: P
   return { nom: entete.nom, pistes }
 }
 
-const PAUSE_QUOTA_MS = 1200
+export const PAUSE_QUOTA_MS = 1200
 
 // Année d'un album (date de sortie). null si introuvable ; le quota de Deezer (code 4) est attendu puis réessayé.
 async function anneeAlbum(albumId: number): Promise<number | null> {

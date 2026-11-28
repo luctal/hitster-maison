@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ajouterMorceau, codeRetenu, modifierMorceau, oublierCode, retenirCode, supprimerMorceau, verifierCode } from './adminApi'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { ajouterMorceau, codeRetenu, compilAnnees, compilCharger, compilTitres, compilValider, modifierMorceau, oublierCode, retenirCode, supprimerMorceau, verifierCode } from './adminApi'
 import { basculerTri, filtrerMorceaux, TRI_DEFAUT, trierMorceaux, validerSaisie, type Colonne, type Tri } from './adminLogic'
 import { Ajout } from './ajout'
 import { ChampCode } from './champCode'
+import type { ApiCompil } from './compil'
 import { MSG_CODE_INCORRECT, traduireErreur } from './erreursLogic'
 import { estOuverte, FENETRE_AJOUT, FENETRE_FERMEE, ouvrirModification, ouvrirSuppression, type EtatFenetre } from './fenetreLogic'
 import { FenetresListe } from './fenetresListe'
 import { ListeMorceaux } from './liste'
+import { arreterTout } from './sonUnique'
 import { Tri as EcranTri } from './tri'
 import type { Morceau } from './types'
 
@@ -15,6 +17,14 @@ interface Props {
   surChange: () => void // recharge la liste
   surQuitter: () => void
 }
+
+// Écran chargé à la demande : le jeu n'a pas à le télécharger.
+const Compil = lazy(() =>
+  import('./compil').then(
+    (m) => ({ default: m.Compil }),
+    () => ({ default: () => <p className="rounded-lg bg-bordeaux/10 p-3 text-bordeaux" role="alert">Connexion impossible, recharge la page.</p> }),
+  ),
+)
 
 const champ = 'w-full rounded-lg border border-sage bg-fond px-3 py-3 text-base'
 const bouton = 'rounded-xl px-5 py-3 font-titre font-semibold disabled:opacity-50'
@@ -91,6 +101,16 @@ function Gestion({ code, morceaux, surChange, surQuitter }: { code: string } & P
   const [erreursChamps, setErreursChamps] = useState<Record<string, string>>({})
   const [message, setMessage] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
+  const [compil, setCompil] = useState(false)
+  const apiCompil = useMemo<ApiCompil>(
+    () => ({
+      annees: () => compilAnnees(code),
+      titres: (annee) => compilTitres(code, annee),
+      charger: (lignes) => compilCharger(code, lignes),
+      valider: (appel) => compilValider(code, appel),
+    }),
+    [code],
+  )
 
   const lignes = useMemo(() => trierMorceaux(filtrerMorceaux(morceaux, filtre), tri), [morceaux, filtre, tri])
 
@@ -143,21 +163,30 @@ function Gestion({ code, morceaux, surChange, surQuitter }: { code: string } & P
         <h2 className="font-titre text-xl font-extrabold">Mode admin ({morceaux.length} morceaux)</h2>
         <button type="button" className={`${bouton} bg-gris text-vert-sombre`} onClick={surQuitter}>Quitter le mode admin</button>
       </div>
-      {message && !estOuverte(fenetre) && <p className="rounded-lg bg-bordeaux/10 p-3 text-bordeaux" role="alert">{message}</p>}
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <input className={champ} placeholder="Filtrer par titre ou artiste" aria-label="Filtrer" value={filtre} onChange={(e) => setFiltre(e.target.value)} />
-        <button type="button" className={`${bouton} bg-vert-sombre text-fond`} onClick={() => ouvrir(FENETRE_AJOUT)}>Ajouter un morceau</button>
+      {compil && (
+        <Suspense fallback={<p>Chargement…</p>}>
+          <Compil api={apiCompil} morceaux={morceaux} surChange={surChange} surRetour={() => setCompil(false)} />
+        </Suspense>
+      )}
+      {/* caché plutôt que retiré : le tri en cours et le filtre restent en place pendant la compil */}
+      <div className="space-y-4" hidden={compil}>
+        {message && !estOuverte(fenetre) && <p className="rounded-lg bg-bordeaux/10 p-3 text-bordeaux" role="alert">{message}</p>}
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <input className={champ} placeholder="Filtrer par titre ou artiste" aria-label="Filtrer" value={filtre} onChange={(e) => setFiltre(e.target.value)} />
+          <button type="button" className={`${bouton} bg-vert-sombre text-fond`} onClick={() => ouvrir(FENETRE_AJOUT)}>Ajouter un morceau</button>
+        </div>
+        <FenetresListe etat={fenetre} surEtat={setFenetre} surFermer={fermerFenetre} surEnregistrer={enregistrer} surConfirmer={supprimer} erreursChamps={erreursChamps} message={message} occupe={occupe} rendreAjout={() => <Ajout code={code} morceaux={morceaux} surFermer={fermerFenetre} surAjoute={() => { fermerFenetre(); surChange() }} />} />
+        <button type="button" data-testid="ouvrir-compil" className={`${bouton} w-full bg-vert-sombre text-fond sm:w-auto`} onClick={() => { arreterTout(); setCompil(true) }}>Compil Luc</button>
+        <EcranTri morceaux={morceaux} surChange={surChange} ajouter={(titre, artiste, annee, deezerId, aVerifier, categorie) => ajouterMorceau(code, titre, artiste, annee, deezerId, aVerifier, categorie)} />
+        <ListeMorceaux
+          lignes={lignes}
+          tri={tri}
+          surTri={(c: Colonne) => setTri(basculerTri(tri, c))}
+          messageVide={filtre.trim() === '' ? 'Aucun morceau actif : la liste est vide.' : 'Aucun morceau ne correspond au filtre.'}
+          surModifier={(m) => ouvrir(ouvrirModification(m))}
+          surSupprimer={(m) => ouvrir(ouvrirSuppression(m))}
+        />
       </div>
-      <FenetresListe etat={fenetre} surEtat={setFenetre} surFermer={fermerFenetre} surEnregistrer={enregistrer} surConfirmer={supprimer} erreursChamps={erreursChamps} message={message} occupe={occupe} rendreAjout={() => <Ajout code={code} morceaux={morceaux} surFermer={fermerFenetre} surAjoute={() => { fermerFenetre(); surChange() }} />} />
-      <EcranTri morceaux={morceaux} surChange={surChange} ajouter={(titre, artiste, annee, deezerId, aVerifier, categorie) => ajouterMorceau(code, titre, artiste, annee, deezerId, aVerifier, categorie)} />
-      <ListeMorceaux
-        lignes={lignes}
-        tri={tri}
-        surTri={(c: Colonne) => setTri(basculerTri(tri, c))}
-        messageVide={filtre.trim() === '' ? 'Aucun morceau actif : la liste est vide.' : 'Aucun morceau ne correspond au filtre.'}
-        surModifier={(m) => ouvrir(ouvrirModification(m))}
-        surSupprimer={(m) => ouvrir(ouvrirSuppression(m))}
-      />
     </section>
   )
 }
